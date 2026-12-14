@@ -217,7 +217,7 @@
     const won = st.winner === 0;
     if (st.phase === 'roundEnd') {
       openSheet('end', `<h3>${won ? 'You went out' : st.players[st.winner].name + ' went out'}</h3>
-        <p class="lead">Round ${st.round}. Cards left count against you: 8 = 50, A and 2 = 20, K, Q, J = 10, others face value. The game ends when someone reaches ${st.target}; lowest total wins.</p>
+        <p class="lead">Round ${st.round}. Cards left count against you: 8 = 50, A, 2 and Q = 20, K and J = 10, others face value. The game ends when someone reaches ${st.target}; lowest total wins.</p>
         ${rowsHTML(true)}<button class="big-btn" data-act="next">Next round</button>`);
     } else {
       const s = E.standings(st), champ = s[0];
@@ -245,7 +245,7 @@
         <li><span class="mini">Q</span>A Queen moves play to the player opposite.</li>
         <li><span class="mini">A</span>An Ace reverses the direction of play.</li>
         <li><span class="mini">↓</span>Can't go? Draw one. If it matches you may play it, or pass.</li>
-        <li><span class="mini">Σ</span>Cards left in hand count against you: 8 = 50, A and 2 = 20, K, Q, J = 10, others face value. The game ends when someone reaches the target (200); lowest total wins.</li>
+        <li><span class="mini">Σ</span>Cards left in hand count against you: 8 = 50, A, 2 and Q = 20, K and J = 10, others face value. The game ends when someone reaches the target (200); lowest total wins.</li>
       </ul>
       <button class="big-btn" data-act="new">New game</button><button class="ghost" data-act="close">Back to game</button>
       <p class="lead" style="margin-top:14px">The end score applies from the next new game.</p>`);

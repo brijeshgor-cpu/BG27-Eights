@@ -79,7 +79,7 @@ t('going out scores the others and ends the round', () => {
   E.play(st, 0, '9C');
   assert.strictEqual(st.phase, 'roundEnd'); assert.strictEqual(st.winner, 0);
   assert.strictEqual(st.players[1].roundPts, 60);
-  st.players[1].hand = [C('QS'), C('AH'), C('2D'), C('5C')]; assert.strictEqual(E.handPts(st.players[1]), 55); assert.strictEqual(st.players[0].roundPts, 0);
+  st.players[1].hand = [C('QS'), C('AH'), C('2D'), C('5C')]; assert.strictEqual(E.handPts(st.players[1]), 65); assert.strictEqual(st.players[0].roundPts, 0);
 });
 
 t('full games between computer players always finish and keep 52 cards', () => {

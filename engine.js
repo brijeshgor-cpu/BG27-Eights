@@ -11,8 +11,8 @@
 
   function value(c) {
     if (c.r === '8') return 50;
-    if (c.r === '2' || c.r === 'A') return 20;
-    if (c.r === 'J' || c.r === 'Q' || c.r === 'K') return 10;
+    if (c.r === '2' || c.r === 'Q' || c.r === 'A') return 20;
+    if (c.r === 'J' || c.r === 'K') return 10;
     return +c.r;
   }
   function label(c) { return c.r + SYM[c.s]; }

@@ -12,7 +12,7 @@ Works on phone and desktop, in light and dark mode, and can be added to the iPho
 - **Q**: play moves to the player opposite. **A**: reverses direction.
 - Can't play? Draw one. If it matches you may play it, or pass.
 - The starting card has no effect, and an 8 never starts the pile.
-- Scoring: cards left in hand are penalty points (8 = 50; A, 2 = 20; K, Q, J = 10; others face value).
+- Scoring: cards left in hand are penalty points (8 = 50; A, 2, Q = 20; K, J = 10; others face value).
   The game ends when someone reaches 200 (100 or 300 in the menu); lowest total wins.
 - While a +2 is pending, only a 2 can be played (an 8 doesn't block it).
 
