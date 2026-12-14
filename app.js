@@ -131,7 +131,9 @@
     const deck = $('#deck');
     const canDraw = myTurn && !st.drawn;
     deck.disabled = !canDraw;
-    deck.classList.toggle('go', canDraw && (st.pending > 0 || !E.playable(st, 0).length));
+    const mustDraw = canDraw && (st.pending > 0 || !E.playable(st, 0).length);
+    deck.classList.toggle('go', mustDraw);
+    $('#deckPile').classList.toggle('must', mustDraw);
     deck.classList.toggle('empty', !st.deck.length);
     $('#deckN').textContent = st.deck.length + ' left';
 
@@ -185,7 +187,7 @@
     // buttons
     const selC = sel.map((id) => me.hand.find((c) => c.id === id)).filter(Boolean);
     const draw = st.drawn ? `<button class="btn" data-act="pass" ${myTurn ? '' : 'disabled'}>Pass</button>`
-      : `<button class="btn" data-act="draw" ${canDraw ? '' : 'disabled'}>${st.pending && myTurn ? 'Draw ' + st.pending : 'Draw'}</button>`;
+      : `<button class="btn${mustDraw ? ' pri' : ''}" data-act="draw" ${canDraw ? '' : 'disabled'}>${st.pending && myTurn ? 'Draw ' + st.pending : 'Draw'}</button>`;
     $('#bar').innerHTML = draw +
       `<button class="btn sq" data-act="hint" aria-label="Hint" ${myTurn && ok.size ? '' : 'disabled'}><span class="bulb"></span></button>` +
       `<button class="btn pri" data-act="play" ${selC.length ? '' : 'disabled'}>${selC.length ? 'Play ' + selC.map(E.label).join(' ') : 'Play'}</button>`;

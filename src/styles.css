@@ -365,3 +365,13 @@ button:disabled{cursor:default}
 .rules li span:last-child{flex:1}
 .eg{flex-direction:column;align-items:flex-start}
 .eg .vcards,.vrow .vcards{flex:none}
+
+/* v7: arrow at the draw pile when you have to draw */
+.pile{position:relative}
+.darr{position:absolute;left:50%;bottom:100%;margin-bottom:6px;display:flex;flex-direction:column;align-items:center;gap:0;color:var(--blue,#2F74E8);opacity:0;transform:translate(-50%,-6px);pointer-events:none;transition:opacity .25s,transform .25s;z-index:5}
+.darr svg{width:34px;height:34px;filter:drop-shadow(0 2px 6px rgba(47,116,232,.5))}
+.darr em{order:-1;font-style:normal;font-weight:800;font-size:13px;letter-spacing:.02em;background:#2F74E8;color:#fff;padding:3px 10px;border-radius:999px;margin-bottom:2px}
+.pile.must .darr{opacity:1;transform:translate(-50%,0)}
+.pile.must .darr svg{animation:darrB 1s ease-in-out infinite}
+@keyframes darrB{0%,100%{transform:translateY(-4px)}50%{transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.pile.must .darr svg{animation:none}}

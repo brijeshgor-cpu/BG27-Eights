@@ -388,6 +388,16 @@ button:disabled{cursor:default}
 .rules li span:last-child{flex:1}
 .eg{flex-direction:column;align-items:flex-start}
 .eg .vcards,.vrow .vcards{flex:none}
+
+/* v7: arrow at the draw pile when you have to draw */
+.pile{position:relative}
+.darr{position:absolute;left:50%;bottom:100%;margin-bottom:6px;display:flex;flex-direction:column;align-items:center;gap:0;color:var(--blue,#2F74E8);opacity:0;transform:translate(-50%,-6px);pointer-events:none;transition:opacity .25s,transform .25s;z-index:5}
+.darr svg{width:34px;height:34px;filter:drop-shadow(0 2px 6px rgba(47,116,232,.5))}
+.darr em{order:-1;font-style:normal;font-weight:800;font-size:13px;letter-spacing:.02em;background:#2F74E8;color:#fff;padding:3px 10px;border-radius:999px;margin-bottom:2px}
+.pile.must .darr{opacity:1;transform:translate(-50%,0)}
+.pile.must .darr svg{animation:darrB 1s ease-in-out infinite}
+@keyframes darrB{0%,100%{transform:translateY(-4px)}50%{transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.pile.must .darr svg{animation:none}}
 </style>
 </head>
 <body>
@@ -409,7 +419,7 @@ button:disabled{cursor:default}
       </svg>
       <div id="ptr" class="ptr" aria-hidden="true"><i></i></div>
       <div class="piles">
-        <div class="pile"><button id="deck" class="card back" data-act="draw" aria-label="Draw a card"><b>8</b></button><small id="deckN"></small></div>
+        <div class="pile" id="deckPile"><span class="darr" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v15M5 12l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><em>Draw</em></span><button id="deck" class="card back" data-act="draw" aria-label="Draw a card"><b>8</b></button><small id="deckN"></small></div>
         <div class="pile"><div id="discard" class="disc"></div><small>&nbsp;</small></div>
       </div>
       <div id="chips" class="chips"></div>
@@ -873,7 +883,9 @@ window.addEventListener('error',function(e){var f=String(e.filename||''),m=Strin
     const deck = $('#deck');
     const canDraw = myTurn && !st.drawn;
     deck.disabled = !canDraw;
-    deck.classList.toggle('go', canDraw && (st.pending > 0 || !E.playable(st, 0).length));
+    const mustDraw = canDraw && (st.pending > 0 || !E.playable(st, 0).length);
+    deck.classList.toggle('go', mustDraw);
+    $('#deckPile').classList.toggle('must', mustDraw);
     deck.classList.toggle('empty', !st.deck.length);
     $('#deckN').textContent = st.deck.length + ' left';
 
@@ -927,7 +939,7 @@ window.addEventListener('error',function(e){var f=String(e.filename||''),m=Strin
     // buttons
     const selC = sel.map((id) => me.hand.find((c) => c.id === id)).filter(Boolean);
     const draw = st.drawn ? `<button class="btn" data-act="pass" ${myTurn ? '' : 'disabled'}>Pass</button>`
-      : `<button class="btn" data-act="draw" ${canDraw ? '' : 'disabled'}>${st.pending && myTurn ? 'Draw ' + st.pending : 'Draw'}</button>`;
+      : `<button class="btn${mustDraw ? ' pri' : ''}" data-act="draw" ${canDraw ? '' : 'disabled'}>${st.pending && myTurn ? 'Draw ' + st.pending : 'Draw'}</button>`;
     $('#bar').innerHTML = draw +
       `<button class="btn sq" data-act="hint" aria-label="Hint" ${myTurn && ok.size ? '' : 'disabled'}><span class="bulb"></span></button>` +
       `<button class="btn pri" data-act="play" ${selC.length ? '' : 'disabled'}>${selC.length ? 'Play ' + selC.map(E.label).join(' ') : 'Play'}</button>`;
