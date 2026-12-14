@@ -25,14 +25,21 @@
     <div class="ib score" aria-label="Your points"><span id="myScore">0</span><small>pts</small></div>
   </header>
 
-  <section id="opps" class="opps" aria-label="Opponents"></section>
-
-  <section class="table" aria-label="Table">
-    <div class="piles">
-      <div class="pile"><button id="deck" class="card back" data-act="draw" aria-label="Draw a card"><b>8</b></button><small id="deckN"></small></div>
-      <div class="pile"><div id="discard" class="disc"></div><small>&nbsp;</small></div>
+  <section class="arena" aria-label="Table">
+    <div id="seat2" class="seat top"></div>
+    <div id="seat1" class="seat left"></div>
+    <div class="center">
+      <svg id="ring" class="ring" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="92" />
+        <path d="M100 8 l10 -6 v12z" /><path d="M192 100 l6 10 h-12z" /><path d="M100 192 l-10 6 v-12z" /><path d="M8 100 l-6 -10 h12z" />
+      </svg>
+      <div class="piles">
+        <div class="pile"><button id="deck" class="card back" data-act="draw" aria-label="Draw a card"><b>8</b></button><small id="deckN"></small></div>
+        <div class="pile"><div id="discard" class="disc"></div><small>&nbsp;</small></div>
+      </div>
+      <div id="chips" class="chips"></div>
     </div>
-    <div id="chips" class="chips"></div>
+    <div id="seat3" class="seat right"></div>
   </section>
 
   <section class="turn" aria-live="polite">

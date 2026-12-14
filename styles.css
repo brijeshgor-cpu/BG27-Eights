@@ -154,3 +154,72 @@ button:disabled{cursor:default}
 
 @media (max-height:700px){.opps{padding-top:8px}.av{width:46px;height:46px;font-size:17px}.turn{min-height:70px}.turn h2{font-size:19px}.table{gap:14px;min-height:160px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---- v2: seats around the table, colourful cards ---- */
+:root{--fS:#7A4CD9;--fH:#E0394A;--fD:#2F74E8;--fC:#25A05E}
+.arena{flex:1;display:grid;grid-template-columns:64px minmax(0,1fr) 64px;grid-template-rows:auto minmax(0,1fr);align-items:center;padding-top:8px;min-height:300px}
+.seat.top{grid-column:2;grid-row:1;justify-self:center}
+.seat.left{grid-column:1;grid-row:2}
+.seat.right{grid-column:3;grid-row:2}
+.center{grid-column:2;grid-row:2;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;height:100%}
+.seat{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;position:relative}
+.seat .nm{font-size:13px;font-weight:600}
+.seat small{font-size:11px;color:var(--sub);max-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seat.top{flex-direction:row;gap:10px;text-align:left}
+.seat.top .who{display:flex;flex-direction:column}
+.seat.fox .av{background:light-dark(#FDE7D7,#3A2618);color:light-dark(#C2622A,#F29B5E)}
+.seat.owl .av{background:light-dark(#E3ECFF,#1B2640);color:light-dark(#3E7BFA,#7EA6FF)}
+.seat.panda .av{background:light-dark(#E2F5EA,#15301F);color:light-dark(#2FA36B,#5FD195)}
+.seat .av{width:50px;height:50px;font-size:18px}
+.seat.act .av{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent);animation:breathe 1.4s ease-in-out infinite}
+.seat.act small{color:var(--accent);font-weight:600}
+@keyframes breathe{50%{box-shadow:0 0 0 3px var(--bg),0 0 0 8px color-mix(in srgb,var(--accent) 45%,transparent)}}
+.seat.bump .av .n{animation:bump .4s}
+.nx{position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:8px;letter-spacing:.3px;z-index:2;white-space:nowrap}
+.seat.top .nx{top:-10px;left:25px}
+.minis{display:flex;margin-top:4px}
+.minis i{width:14px;height:20px;border-radius:3px;background:#16171A;border:1.5px solid light-dark(#F6F5F2,#3A3C41);margin-left:-7px;box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.minis i:first-child{margin-left:0}
+.seat.left .minis,.seat.right .minis{flex-direction:column}
+.seat.left .minis i,.seat.right .minis i{width:20px;height:14px;margin:-7px 0 0}
+.seat.left .minis i:first-child,.seat.right .minis i:first-child{margin-top:0}
+.seat.top .minis{margin:0 0 0 6px}
+.ring{position:absolute;width:min(100%,250px);aspect-ratio:1;left:50%;top:50%;translate:-50% -56%;fill:none;stroke:light-dark(#E1DFD9,#24262A);stroke-width:2;stroke-dasharray:4 7;animation:spin 18s linear infinite;pointer-events:none}
+.ring path{fill:light-dark(#CFCCC4,#3A3C41);stroke:none}
+.ring.ccw{animation-direction:reverse;transform:scaleX(-1)}
+@keyframes spin{to{rotate:360deg}}
+.piles{position:relative;gap:20px;--cw:clamp(76px,22vw,100px)}
+.chips{position:relative}
+.chip.suit{background:var(--k2);color:#fff}
+.chip.suit .d{background:#fff}
+
+/* full-colour faces */
+.card.k-S{--k2:var(--fS)}.card.k-H{--k2:var(--fH)}.card.k-D{--k2:var(--fD)}.card.k-C{--k2:var(--fC)}
+.chip.k-S{--k2:var(--fS)}.chip.k-H{--k2:var(--fH)}.chip.k-D{--k2:var(--fD)}.chip.k-C{--k2:var(--fC)}
+.card:not(.back){background:var(--k2);color:#fff;box-shadow:inset 0 0 0 3px rgba(255,255,255,.9),0 1px 2px rgba(0,0,0,.1),0 6px 16px rgba(0,0,0,.12)}
+.card:not(.back) .big{opacity:.22;color:#fff}
+.card:not(.back) .tag{background:rgba(255,255,255,.24);color:#fff}
+.card.w8{background:conic-gradient(from 45deg,var(--fD) 0 25%,var(--fC) 0 50%,var(--fS) 0 75%,var(--fH) 0)}
+.card.w8 .r{color:#fff;top:24%;text-shadow:0 2px 6px rgba(0,0,0,.25)}
+.card.w8 .s{display:none}
+.card.w8 .tag{background:rgba(0,0,0,.28)}
+.card .pick{position:absolute;left:50%;bottom:10%;translate:-50% 0;width:34%;aspect-ratio:1;border-radius:50%;background:#fff;color:var(--pc);display:flex;align-items:center;justify-content:center;font-size:calc(var(--cw)*.2);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.hand .card.dim::after{background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.hand .card.sel{box-shadow:inset 0 0 0 3px rgba(255,255,255,.9),0 0 0 3px var(--ink),0 14px 26px rgba(0,0,0,.25)}
+.card .ord{background:#fff;color:#16171A}
+
+/* round suit picker */
+.sheet.pick4{text-align:center}
+.orbs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:8px 0 18px}
+.orb{display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--ink)}
+.orb .o{width:100%;max-width:76px;aspect-ratio:1;border-radius:50%;background:var(--k2);color:#fff;font-size:34px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 6px 14px color-mix(in srgb,var(--k2) 40%,transparent);transition:transform .12s}
+.orb:active .o{transform:scale(.94)}
+.orb small{font-size:12px;color:var(--sub)}
+.orb.best .o{outline:3px solid var(--ink);outline-offset:3px}
+.orb.k-S{--k2:var(--fS)}.orb.k-H{--k2:var(--fH)}.orb.k-D{--k2:var(--fD)}.orb.k-C{--k2:var(--fC)}
+@media (max-height:700px){.arena{min-height:250px}.seat .av{width:42px;height:42px;font-size:15px}.minis{display:none}}
+.scrim{z-index:99}.sheet{z-index:100}.toast{z-index:120}
+.piles{--cw:clamp(80px,24vw,110px)}
+.chips{flex-wrap:nowrap;gap:6px}
+.chip{font-size:12px;padding:6px 11px;white-space:nowrap}
+.center{gap:14px}

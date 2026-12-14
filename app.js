@@ -4,7 +4,7 @@
   const $ = (s) => document.querySelector(s);
   const SYM = E.SYM, NAME = E.NAME;
   const KEYS = ['me', 'fox', 'owl', 'panda'];
-  const SEAT = [['0px', '260px'], ['-150px', '-210px'], ['0px', '-240px'], ['150px', '-210px']];
+  const SEAT = [['0px', '260px'], ['-170px', '0px'], ['0px', '-200px'], ['170px', '0px']];
   const TURN_SECS = 30;
   const TAG = { '2': '+2', Q: 'JUMP', A: 'REV', '8': 'WILD' };
 
@@ -44,12 +44,18 @@
     $('#round').innerHTML = `Round <b>${st.round}</b> · ends at ${st.target}`;
     $('#myScore').textContent = me.score;
 
-    $('#opps').innerHTML = [1, 2, 3].map((i) => {
-      const p = st.players[i], act = st.phase === 'play' && st.turn === i;
-      return `<div class="op ${KEYS[i]} ${act ? 'act' : ''}" data-seat="${i}"><div class="av">${p.name[0]}` +
-        `<span class="n ${p.hand.length <= 2 ? 'low' : ''}">${p.hand.length}</span></div>` +
-        `<span class="nm">${p.name}</span><small>${act ? 'thinking…' : (p.last || p.score + ' pts')}</small></div>`;
-    }).join('');
+    const nxt = st.phase === 'play' ? E.nextIdx(st, 1) : -1;
+    [1, 2, 3].forEach((i) => {
+      const p = st.players[i], act = st.phase === 'play' && st.turn === i, el = $('#seat' + i);
+      el.className = `seat ${['', 'left', 'top', 'right'][i]} ${KEYS[i]} ${act ? 'act' : ''}`;
+      el.dataset.seat = i;
+      const minis = '<div class="minis">' + '<i></i>'.repeat(Math.min(p.hand.length, 7)) + '</div>';
+      const who = `<span class="nm">${p.name}</span><small>${act ? 'thinking…' : (p.last || p.score + ' pts')}</small>`;
+      el.innerHTML = (i === nxt && !act ? '<span class="nx">NEXT</span>' : '') +
+        `<div class="av">${p.name[0]}<span class="n ${p.hand.length <= 2 ? 'low' : ''}">${p.hand.length}</span></div>` +
+        (i === 2 ? `<div class="who">${who}</div>${minis}` : who + minis);
+    });
+    $('#ring').classList.toggle('ccw', st.dir === -1);
 
     const deck = $('#deck');
     const canDraw = myTurn && !st.drawn;
@@ -63,11 +69,13 @@
     const t = d[n - 1];
     let st2 = `--rot:${hashRot(t.id)}`;
     if (landFrom !== null) st2 += `;--fx:${SEAT[landFrom][0]};--fy:${SEAT[landFrom][1]}`;
-    html += cardHTML(t, landFrom !== null ? 'land' : '', st2);
+    let topH = cardHTML(t, landFrom !== null ? 'land' : '', st2);
+    if (t.r === '8') topH = topH.slice(0, -6) + `<span class="pick" style="--pc:var(--f${st.suit})">${SYM[st.suit]}</span></div>`;
+    html += topH;
     $('#discard').innerHTML = html;
     landFrom = null;
 
-    const chips = [`<span class="chip k-${st.suit}"><span class="d"></span>${NAME[st.suit]}${t.r === '8' ? ' (wild)' : ''}</span>`,
+    const chips = [`<span class="chip suit k-${st.suit}"><span class="d"></span>${NAME[st.suit]}</span>`,
       `<span class="chip">${st.dir === 1 ? '↻ Clockwise' : '↺ Anticlockwise'}</span>`];
     if (st.pending) chips.push(`<span class="chip hot">+${st.pending} to draw</span>`);
     $('#chips').innerHTML = chips.join('');
@@ -85,7 +93,7 @@
         S = `Tap your other ${selRank()}s to stack them`;
       else if (sel.length > 1) S = `The last card you tapped sets the suit`;
       else S = `Match ${t.r === '8' ? '' : t.r + ' or '}${SYM[st.suit]}, or play an 8`;
-    } else { T = `${st.players[st.turn].name}'s turn`; S = st.pending ? `Must stack a 2 or draw ${st.pending}` : ' '; }
+    } else { T = `${st.players[st.turn].name}'s turn`; S = st.pending ? `Must stack a 2 or draw ${st.pending}` : (nxt === 0 ? 'You\'re next' : `Then ${st.players[nxt].name}`); }
     $('#turnT').textContent = T;
     $('#turnS').textContent = S;
 
@@ -142,7 +150,7 @@
     else if (ev.kind === 'draw' && ev.pi === 0 && !ev.playable && ev.n) toast(`Drew ${E.label(ev.cards[0])}: no match`);
   }
   function bump(i) {
-    const el = document.querySelector(`.op[data-seat="${i}"]`);
+    const el = document.querySelector(`.seat[data-seat="${i}"]`);
     if (el) { el.classList.add('bump'); setTimeout(() => el.classList.remove('bump'), 450); }
   }
   function schedule() {
@@ -187,6 +195,7 @@
   // ---------- sheets ----------
   function openSheet(kind, html) {
     sheetKind = kind;
+    $('#sheet').classList.toggle('pick4', kind === 'suit');
     $('#sheet').innerHTML = '<div class="grab"></div>' + html;
     $('#sheet').hidden = false; $('#scrim').hidden = false;
   }
@@ -196,9 +205,10 @@
     const rest = st.players[0].hand.filter((x) => !ids.includes(x.id));
     const best = E.bestSuit(rest) || 'S';
     const cnt = (s) => rest.filter((x) => x.s === s && x.r !== '8').length;
-    openSheet('suit', `<h3>Crazy 8: pick a suit</h3><p class="lead">The next player must follow it. Best is the suit you hold most of.</p>
-      <div class="suits">${E.SUITS.map((s) => `<button class="su k-${s} ${s === best ? 'best' : ''}" data-act="suit" data-s="${s}" data-ids="${ids.join(',')}">
-      <span class="g">${SYM[s]}</span><b>${NAME[s]}</b><small>${cnt(s)} in hand</small><span class="bg">${SYM[s]}</span></button>`).join('')}</div>`);
+    openSheet('suit', `<h3>Pick a suit</h3><p class="lead">The next player must follow it. Ringed: the suit you hold most of.</p>
+      <div class="orbs">${['S', 'D', 'C', 'H'].map((s) => `<button class="orb k-${s} ${s === best ? 'best' : ''}" data-act="suit" data-s="${s}" data-ids="${ids.join(',')}" aria-label="${NAME[s]}">
+      <span class="o">${SYM[s]}</span><small>${cnt(s)} in hand</small></button>`).join('')}</div>
+      <button class="ghost" data-act="close">Cancel</button>`);
   }
 
   function rowsHTML(showRound) {
