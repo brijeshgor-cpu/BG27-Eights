@@ -135,6 +135,18 @@ t('modes: duel, quick, classic end after one round', () => {
   }
 });
 
+t('duel and quick: rounds until someone reaches 100, lowest total wins', () => {
+  for (const [names, hand] of [[['You', 'Fox'], 7], [['You', 'Fox', 'Owl', 'Panda'], 4]]) {
+    for (let s = 1; s < 30; s++) {
+      const st = E.newGame({ names, mode: 'target', target: 100, hand, seed: s });
+      let g = 0;
+      while (st.phase !== 'gameEnd') { if (st.phase === 'roundEnd') E.nextRound(st); else play(st); assert(++g < 50000); }
+      assert(st.players.some(p => p.score >= 100));
+      const low = Math.min(...st.players.map(p => p.score));
+      assert.strictEqual(st.players[E.standings(st)[0].i].score, low);
+    }
+  }
+});
 t('duel: a Queen or a single Ace means you go again', () => {
   const st = E.newGame({ names: ['You', 'Fox'], mode: 'single', seed: 3 });
   st.turn = 0; st.discard = [C('6C')]; st.suit = 'C';

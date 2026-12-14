@@ -6,8 +6,8 @@ A minimal, modern Crazy Eights card game for the browser against computer player
 | Mode | How it works | Players |
 |---|---|---|
 | Classic | One round: first to empty their hand wins | 4 |
-| Duel | One round, head-to-head (a Queen or a single Ace means you go again) | 2 |
-| Quick Eights | One round, four cards each | 4 |
+| Duel | Head-to-head, rounds until someone reaches 100; lowest total wins (a Queen or a single Ace means you go again) | 2 |
+| Quick Eights | Four cards each, rounds until someone reaches 100; lowest total wins | 4 |
 | Championship | Rounds of penalty points until someone reaches 200 (100/300 in settings); lowest total wins | 4 |
 | Knockout | After each round the player holding the most points is out; last one standing wins | 4 |
 | Marathon | Two decks, three rounds, lowest total wins | 6 |
