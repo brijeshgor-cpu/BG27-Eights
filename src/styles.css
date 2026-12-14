@@ -315,3 +315,53 @@ button:disabled{cursor:default}
 .toast{top:auto;bottom:calc(env(safe-area-inset-bottom) + 44dvh)}
 .hero h1{font-size:clamp(25px,7vw,34px);max-width:56%}
 .hfan{right:-34px}
+
+/* ---- v6: header icons, stats, visual rules ---- */
+.ib svg{width:20px;height:20px}
+.htop .ib.hi{position:relative}
+.lvb{position:absolute;right:-5px;top:-5px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:linear-gradient(135deg,#FFD166,#F4A62A);color:#3b2600;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:2px solid var(--bg)}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.quick button{height:50px;border-radius:16px;background:var(--tile);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600}
+.quick svg{width:20px;height:20px}
+.lvl{display:flex;gap:16px;align-items:center;background:linear-gradient(140deg,#2B2760,#16171A);color:#fff;border-radius:20px;padding:16px;margin:12px 0 16px}
+.lring{width:84px;height:84px;flex:none;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(closest-side,#1d1b3e 78%,transparent 80%),conic-gradient(#FFD166 calc(var(--p)*1%),rgba(255,255,255,.15) 0)}
+.lring b{font-size:28px;line-height:1}.lring small{font-size:11px;opacity:.75}
+.lt{flex:1;display:flex;flex-direction:column;gap:4px}.lt b{font-size:18px}.lt small{font-size:12px;opacity:.75}
+.lbar{height:8px;border-radius:4px;background:rgba(255,255,255,.15);overflow:hidden;margin:4px 0}
+.lbar i{display:block;height:100%;background:linear-gradient(90deg,#FFD166,#F4A62A);border-radius:4px}
+.slist{border-radius:16px;overflow:hidden;background:var(--tile)}
+.srow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);font-size:15px}
+.srow:last-child{border-bottom:0}.srow b{font-variant-numeric:tabular-nums}
+.mode-s .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--mc);margin-right:10px}
+.lead.small{font-size:12px;margin:10px 2px 0}
+.two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:20px;align-items:center}
+.two .ghost{margin:0;height:54px}.danger{color:#E5484D}
+.gstep{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.gn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.gb{flex:1}.gb h4{font-size:16px;margin-bottom:8px}.gb p{font-size:14px;color:var(--sub);margin-top:10px}.gb p b{color:var(--ink)}
+.scene{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--tile);border-radius:16px;padding:12px;--cw:52px}
+.scene .card,.vcards .card,.eg .card{position:relative;flex:none;border-radius:9px}
+.card.gc .r{left:9%}
+.card.gc .tag{display:none}
+.scene .okc{box-shadow:inset 0 0 0 3px rgba(255,255,255,.9),0 0 0 3px var(--good)}
+.scene .noc{opacity:.35}
+.card.n1::before,.card.n2::before,.card.n3::before{position:absolute;left:6px;bottom:6px;width:17px;height:17px;border-radius:50%;background:#fff;color:#16171A;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:2}
+.card.n1::before{content:"1"}.card.n2::before{content:"2"}.card.n3::before{content:"3"}
+.garrow{font-size:20px;color:var(--sub)}
+.gplus{font-size:22px;font-weight:700;color:var(--sub)}
+.gbig{font-size:24px;font-weight:800;color:var(--ink)}
+.orbs.mini{display:flex;gap:6px;margin:0}
+.orbs.mini .o{width:32px;height:32px;font-size:16px;box-shadow:none}
+.gseats{width:120px;height:80px}
+.gseats circle{fill:var(--line)}.gseats circle.me{fill:var(--accent)}.gseats circle.tg{fill:var(--good)}
+.gseats path{stroke:var(--ink);stroke-width:3;fill:none}.gseats marker path{fill:var(--ink);stroke:none}
+.vals{display:flex;flex-direction:column;gap:8px}
+.vrow{display:flex;align-items:center;gap:12px;background:var(--tile);border-radius:14px;padding:10px 12px}
+.vcards{display:flex;gap:5px;--cw:40px}
+.vtxt{display:flex;flex-direction:column;margin-left:auto;text-align:right}.vtxt b{font-size:22px;line-height:1}.vtxt small{font-size:12px;color:var(--sub)}
+.eg{display:flex;gap:12px;align-items:center;margin-top:12px;padding:12px;border-radius:14px;border:2px dashed var(--line)}
+.eg p{font-size:14px;color:var(--sub)}.eg p b{color:var(--ink)}
+.rules li span:last-child{flex:1}
+.eg{flex-direction:column;align-items:flex-start}
+.eg .vcards,.vrow .vcards{flex:none}

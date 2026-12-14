@@ -9,7 +9,10 @@
     duel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 4l9 9M20 4l-9 9M7 14l-3 3 3 3 3-3M17 14l3 3-3 3-3-3"/></svg>',
     ko: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg>',
     six: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="8" r="2.4"/><circle cx="12" cy="6" r="2.4"/><circle cx="18" cy="8" r="2.4"/><circle cx="6" cy="16" r="2.4"/><circle cx="12" cy="18" r="2.4"/><circle cx="18" cy="16" r="2.4"/></svg>',
-    eight: '<b>8</b>'
+    eight: '<b>8</b>',
+    bars: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-5"/></svg>',
+    book: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>'
   };
   const MODES = {
     classic: { name: 'Classic', icon: 'eight', col: '#2F74E8', dur: '5–10 min', who: '4 players', desc: 'Match ranks or suits, use wild eights and be the first to empty your hand.', cfg: { n: 4, mode: 'single' } },
@@ -31,8 +34,13 @@
     set(k, v) { try { localStorage.setItem('bg27e:' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
   };
   let opts = Object.assign({ target: 200, timer: true, speed: 1 }, store.get('set', {}));
-  let stats = Object.assign({ games: 0, wins: 0, rounds: 0, roundWins: 0, m: {} }, store.get('stats', {}));
+  const STATS0 = { games: 0, wins: 0, rounds: 0, roundWins: 0, m: {}, streak: 0, best: 0, scoreSum: 0, scoreN: 0, low: null, mostRounds: 0, roundsSum: 0, xp: 0 };
+  let stats = Object.assign({}, STATS0, store.get('stats', {}));
   if (!stats.m) stats.m = {};
+  // Levels: XP for playing (10 a round, 20 more for winning it; 20 a game, 100 more for winning it).
+  // Level n needs 300 + 100 x (n - 1) XP to pass.
+  const XP = { round: 10, roundWin: 20, game: 20, gameWin: 100 };
+  function level(xp) { let l = 1, need = 300; while (xp >= need) { xp -= need; l++; need = 300 + 100 * (l - 1); } return { l, into: xp, need }; }
   let st = store.get('game', null);
   if (!st || st.v !== E.VERSION || !st.players || !MODES[st.key]) st = null;
   let homeOn = true;
@@ -379,11 +387,18 @@
     if (st.mode === 'knockout' && st.players[0].out && st.phase !== 'gameEnd') { st.koYou = E.standings(st).findIndex((r) => r.i === 0); E.finishAuto(st); save(); render(); }
     const rows = E.standings(st), myPlace = rows.findIndex((r) => r.i === 0);
     if (!st.counted) {
-      stats.rounds++; if (st.winner === 0) stats.roundWins++;
+      stats.rounds++; stats.xp += XP.round;
+      if (st.winner === 0) { stats.roundWins++; stats.xp += XP.roundWin; }
       if (st.phase === 'gameEnd') {
         const m = stats.m[st.key] || (stats.m[st.key] = { g: 0, w: 0 });
-        stats.games++; m.g++;
-        if (rows[0].i === 0) { stats.wins++; m.w++; }
+        const won = rows[0].i === 0, me = st.players[0];
+        const score = st.mode === 'single' ? (me.roundPts || 0) : me.score; // your penalty points (lower is better)
+        stats.games++; m.g++; stats.xp += XP.game;
+        if (won) { stats.wins++; m.w++; stats.streak++; stats.best = Math.max(stats.best, stats.streak); stats.xp += XP.gameWin; }
+        else stats.streak = 0;
+        stats.scoreSum += score; stats.scoreN++;
+        stats.low = stats.low == null ? score : Math.min(stats.low, score);
+        stats.mostRounds = Math.max(stats.mostRounds, st.round); stats.roundsSum += st.round;
       }
       st.counted = true; store.set('stats', stats); save();
     }
@@ -439,13 +454,80 @@
       <button class="big-btn" data-act="close">Resume</button>
       <button class="ghost" data-act="restart">Restart ${M.name}</button>
       <button class="ghost" data-act="home">Main menu</button>
-      <h3 class="sub">Settings</h3>${settingsHTML()}
-      <h3 class="sub">How to play</h3>${rulesHTML()}`);
+      <div class="quick"><button data-act="rules">${ICON.book}<span>Rules</span></button><button data-act="stats">${ICON.bars}<span>Stats</span></button></div>
+      <h3 class="sub">Settings</h3>${settingsHTML()}`);
   }
   function settingsSheet() { openSheet('settings', `<h3>Settings</h3>${settingsHTML()}<button class="big-btn" data-act="close" style="margin-top:20px">Done</button>`); }
-  function rulesSheet() { openSheet('rules', `<h3>How to play</h3>${rulesHTML()}<button class="big-btn" data-act="close">Got it</button>`); }
+  // ---------- rules: a visual guide built from real cards ----------
+  function mini(r, s, extra) { return cardHTML({ r, s, id: 'g' + r + s + (extra || '') }, 'gc ' + (extra || ''), ''); }
+  function rulesSheet() {
+    const step = (n, title, scene, text) => `<section class="gstep"><div class="gn">${n}</div><div class="gb"><h4>${title}</h4>
+      <div class="scene">${scene}</div><p>${text}</p></div></section>`;
+    const arrow = '<span class="garrow">→</span>';
+    const valRow = (cards, pts, what) => `<div class="vrow"><div class="vcards">${cards}</div><div class="vtxt"><b>${pts}</b><small>${what}</small></div></div>`;
+    openSheet('rules', `<h3>How to play</h3>
+      <p class="lead">Be the first to get rid of all your cards. Whatever you're left holding counts against you.</p>
+      ${step(1, 'Match the top card', `<div class="pile1">${mini('6', 'C')}</div>${arrow}${mini('10', 'C', 'okc')}${mini('6', 'H', 'okc')}${mini('9', 'D', 'noc')}`,
+        'Play a card of the same <b>suit</b> (10♣ on 6♣) or the same <b>number</b> (6♥ on 6♣). The 9♦ matches neither.')}
+      ${step(2, 'Stack the same number', `${mini('7', 'H', 'n1')}${mini('7', 'D', 'n2')}${mini('7', 'S', 'n3')}`,
+        'Tap every card of one number to play them together, in any suits. The first must match the pile; the <b>last one sets the suit</b>.')}
+      ${step(3, '8 is wild', `${mini('8', 'S')}<div class="orbs mini">${['S', 'D', 'C', 'H'].map((x) => `<span class="orb k-${x}"><span class="o">${SYM[x]}</span></span>`).join('')}</div>`,
+        'Play an 8 on anything, then pick the suit the next player must follow.')}
+      ${step(4, '+2: pick up two', `${mini('2', 'D')}<span class="gplus">+</span>${mini('2', 'C')}${arrow}<span class="gbig">+4</span>`,
+        'The next player picks up 2, unless they play a 2 of their own. It keeps adding up: 2, then 4, then 6, until someone can’t answer. An 8 can’t block it.')}
+      ${step(5, 'Queen: jump across', `${mini('Q', 'H')}<svg class="gseats" viewBox="0 0 120 80"><circle cx="60" cy="68" r="9" class="me"/><circle cx="14" cy="40" r="9"/><circle cx="60" cy="12" r="9" class="tg"/><circle cx="106" cy="40" r="9"/><path d="M60 56 V26" marker-end="url(#ah)"/><defs><marker id="ah" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z"/></marker></defs></svg>`,
+        'Play moves to the player <b>opposite</b>, jumping the next player (with 6 players, three seats on). In a Duel you go again.')}
+      ${step(6, 'Ace: reverse', `${mini('A', 'S')}<span class="gbig">↻ → ↺</span>`,
+        'Play turns round. Two Aces together cancel out. In a Duel you go again.')}
+      ${step(7, 'Stuck? Draw one', `<div class="card back gc"><b>8</b></div>${arrow}${mini('4', 'C')}`,
+        'If you can’t (or don’t want to) play, draw one card. If it matches you can play it straight away, or pass.')}
+      <h3 class="sub">Scoring</h3>
+      <p class="lead">When someone empties their hand, the round ends. Everyone else adds up the cards they're still holding: these are <b>penalty points</b>, so lower is better.</p>
+      <div class="vals">
+        ${valRow(mini('8', 'H'), '50', 'Eights')}
+        ${valRow(mini('A', 'D') + mini('2', 'C') + mini('Q', 'S'), '20', 'Aces, 2s and Queens')}
+        ${valRow(mini('K', 'H') + mini('J', 'C'), '10', 'Kings and Jacks')}
+        ${valRow(mini('3', 'S') + mini('9', 'D'), '3–10', 'Other cards: their number')}
+      </div>
+      <div class="eg"><div class="vcards">${mini('8', 'S')}${mini('Q', 'H')}${mini('5', 'D')}</div>
+        <p><b>Example:</b> left holding 8♠, Q♥ and 5♦ = 50 + 20 + 5 = <b>75 points</b>. Get rid of your 8s and action cards early when someone is close to going out.</p></div>
+      <h3 class="sub">Who wins</h3>
+      <ul class="rules">
+        <li><span class="mini">1</span><span><b>Classic, Duel, Quick Eights:</b> one round. First to empty their hand wins; the rest are ranked by points left.</span></li>
+        <li><span class="mini">Σ</span><span><b>Championship:</b> points carry over round to round. When anyone reaches ${opts.target}, the lowest total wins.</span></li>
+        <li><span class="mini">✕</span><span><b>Knockout:</b> after each round the player left with the most points is out (the round winner is always safe). Last one standing wins.</span></li>
+        <li><span class="mini">6</span><span><b>Marathon:</b> six players, two decks, three rounds. Lowest total wins.</span></li>
+      </ul>
+      <button class="big-btn" data-act="close">Got it</button>`);
+  }
+
+  // ---------- stats ----------
+  function statsSheet(confirmReset) {
+    const L = level(stats.xp), g = stats.games, lost = g - stats.wins;
+    const pct = g ? ` (${Math.round(stats.wins / g * 100)}%)` : '';
+    const row = (k, v) => `<div class="srow"><span>${k}</span><b>${v}</b></div>`;
+    const avg = (a, n) => n ? Math.round(a / n) : '–';
+    const modes = ORDER.map((k) => { const M = MODES[k], m = stats.m[k] || { g: 0, w: 0 };
+      return `<div class="srow mode-s" style="--mc:${M.col}"><span><i class="dot"></i>${M.name}</span><b>${m.g ? `${m.w} / ${m.g} won` : '–'}</b></div>`; }).join('');
+    openSheet('stats', `<h3>Statistics</h3>
+      <div class="lvl"><div class="lring" style="--p:${Math.round(L.into / L.need * 100)}"><b>${L.l}</b><small>Level</small></div>
+        <div class="lt"><b>${stats.xp.toLocaleString()} XP</b><small>${(L.need - L.into).toLocaleString()} XP to level ${L.l + 1}</small>
+        <div class="lbar"><i style="width:${L.into / L.need * 100}%"></i></div>
+        <small>+${XP.round} a round, +${XP.roundWin} for winning it · +${XP.game} a game, +${XP.gameWin} for winning it</small></div></div>
+      <div class="slist">
+        ${row('Games won', stats.wins + pct)}${row('Games lost', lost)}
+        ${row('Rounds completed', stats.rounds)}${row('Rounds won', stats.roundWins)}
+        ${row('Low score (game)', stats.low == null ? '–' : stats.low)}${row('Average score (game)', avg(stats.scoreSum, stats.scoreN))}
+        ${row('Current winning streak', stats.streak)}${row('Longest winning streak', stats.best)}
+        ${row('Most rounds per game', stats.mostRounds || '–')}${row('Average rounds per game', avg(stats.roundsSum, stats.scoreN))}
+      </div>
+      <p class="lead small">Score = your penalty points at the end of a game (lower is better). Stats before this update only counted games and wins.</p>
+      <h3 class="sub">By mode</h3><div class="slist">${modes}</div>
+      <div class="two"><button class="ghost danger" data-act="${confirmReset ? 'reset2' : 'reset'}">${confirmReset ? 'Tap again to reset' : 'Reset'}</button><button class="big-btn" data-act="close">Done</button></div>`);
+  }
 
   // ---------- home ----------
+  function lvBadge() { return `<span class="lvb">${level(stats.xp).l}</span>`; }
   function homeHTML() {
     const fan = [{ r: '8', s: 'S', id: 'h8' }, { r: '2', s: 'D', id: 'h2' }, { r: 'Q', s: 'C', id: 'hq' }, { r: 'A', s: 'H', id: 'ha' }]
       .map((c, k) => cardHTML(c, 'hf', `--i:${k}`)).join('');
@@ -467,17 +549,17 @@
     }).join('');
     return `<div class="hwrap">
       <header class="htop"><span class="logo">${ICON.eight}</span><b>BG27 Eights</b>
-        <button class="ib" data-act="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button></header>
+        <button class="ib hi" data-act="stats" aria-label="Statistics">${ICON.bars}${lvBadge()}</button>
+        <button class="ib hi" data-act="rules" aria-label="How to play">${ICON.book}</button>
+        <button class="ib hi" data-act="settings" aria-label="Settings">${ICON.gear}</button></header>
       <section class="hero"><div class="hfan">${fan}</div><h1>Crazy Eights,<br>your house rules.</h1></section>
       ${cont}
       <h2>Choose a game</h2>
       <div class="modes">${modes}</div>
-      <div class="stats"><div><b>${tot}</b><small>Games</small></div><div><b>${stats.wins}</b><small>Wins</small></div><div><b>${pct}</b><small>Win rate</small></div></div>
-      <button class="ghost" data-act="rules">How to play</button>
     </div>`;
   }
   function showHome() {
-    homeOn = true; clearTimeout(aiT); closeSheet();
+    homeOn = true; clearTimeout(aiT); closeSheet(); $('#toast').hidden = true;
     const h = $('#home'); h.innerHTML = homeHTML(); h.hidden = false; h.scrollTop = 0;
     $('#app').hidden = true; timer();
   }
@@ -536,6 +618,9 @@
       case 'menu': menu(); break;
       case 'settings': settingsSheet(); break;
       case 'rules': rulesSheet(); break;
+      case 'stats': statsSheet(false); break;
+      case 'reset': statsSheet(true); break;
+      case 'reset2': stats = JSON.parse(JSON.stringify(STATS0)); store.set('stats', stats); statsSheet(false); if (homeOn) $('#home').innerHTML = homeHTML(); break;
       case 'opt': {
         let v = b.dataset.v; v = v === 'true' ? true : v === 'false' ? false : +v;
         opts[b.dataset.k] = v; store.set('set', opts);
