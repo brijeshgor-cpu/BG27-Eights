@@ -119,4 +119,65 @@ t('smart computer beats a random player', () => {
   assert(wins / games > 0.5);
 });
 
+const play = (st) => { const mv = E.aiMove(st, st.turn);
+  if (mv.type === 'play') E.play(st, st.turn, mv.ids, mv.suit); else if (mv.type === 'draw') E.draw(st, st.turn); else E.pass(st, st.turn); };
+const total = (st) => st.deck.length + st.discard.length + st.players.reduce((a, p) => a + p.hand.length, 0);
+
+t('modes: duel, quick, classic end after one round', () => {
+  for (const [names, hand] of [[['You', 'Fox'], 7], [['You', 'Fox', 'Owl', 'Panda'], 4], [['You', 'Fox', 'Owl', 'Panda'], 7]]) {
+    for (let s = 1; s < 60; s++) {
+      const st = E.newGame({ names, mode: 'single', hand, seed: s });
+      st.players.forEach(p => assert.strictEqual(p.hand.length, hand));
+      let g = 0; while (st.phase === 'play') { play(st); assert(++g < 5000); }
+      assert.strictEqual(st.phase, 'gameEnd');
+      assert.strictEqual(E.standings(st)[0].i, st.winner);
+    }
+  }
+});
+
+t('duel: a Queen or a single Ace means you go again', () => {
+  const st = E.newGame({ names: ['You', 'Fox'], mode: 'single', seed: 3 });
+  st.turn = 0; st.discard = [C('6C')]; st.suit = 'C';
+  st.players[0].hand = [C('QC'), C('AC'), C('3S')];
+  E.play(st, 0, 'QC'); assert.strictEqual(st.turn, 0);
+  E.play(st, 0, 'AC'); assert.strictEqual(st.turn, 0);
+});
+
+t('marathon: six players, two decks, unique ids, three rounds', () => {
+  for (let s = 1; s < 40; s++) {
+    const st = E.newGame({ names: ['You', 'A', 'B', 'C', 'D', 'E'], mode: 'rounds', rounds: 3, decks: 2, seed: s * 13 });
+    assert.strictEqual(new Set(st.deck.concat(st.discard, ...st.players.map(p => p.hand)).map(c => c.id)).size, 104);
+    let g = 0;
+    while (st.phase !== 'gameEnd') { if (st.phase === 'roundEnd') { E.nextRound(st); continue; } play(st); if (st.phase === 'play') assert.strictEqual(total(st), 104); assert(++g < 50000); }
+    assert.strictEqual(st.round, 3);
+  }
+});
+
+t('six players: a Queen moves play to the player opposite', () => {
+  const st = E.newGame({ names: ['You', 'A', 'B', 'C', 'D', 'E'], mode: 'rounds', decks: 2, seed: 5 });
+  st.turn = 0; st.discard = [C('6C')]; st.suit = 'C'; st.players[0].hand = [C('QC'), C('3S')];
+  E.play(st, 0, 'QC'); assert.strictEqual(st.turn, 3);
+});
+
+t('knockout: one player out per round, last one standing wins', () => {
+  for (let s = 1; s < 80; s++) {
+    const st = E.newGame({ names: ['You', 'Fox', 'Owl', 'Panda'], mode: 'knockout', seed: s * 17 });
+    let g = 0, rounds = 0;
+    while (st.phase !== 'gameEnd') {
+      if (st.phase === 'roundEnd') { assert(st.ko !== null && st.ko !== st.winner); E.nextRound(st); continue; }
+      const before = st.round; play(st); if (st.phase !== 'play' && st.round === before) rounds++;
+      assert(++g < 50000);
+    }
+    assert.strictEqual(st.koOrder.length, 3); assert.strictEqual(E.activeN(st), 1);
+    const order = E.standings(st).map(r => r.i);
+    assert.strictEqual(new Set(order).size, 4); assert(!st.players[order[0]].out);
+  }
+});
+
+t('knockout: if you are out, the rest plays out automatically', () => {
+  const st = E.newGame({ names: ['You', 'Fox', 'Owl', 'Panda'], mode: 'knockout', seed: 99 });
+  st.players[0].out = true; st.koOrder.push(0); st.phase = 'roundEnd';
+  E.finishAuto(st); assert.strictEqual(st.phase, 'gameEnd'); assert.strictEqual(st.koOrder.length, 3);
+});
+
 console.log(pass + ' tests passed');

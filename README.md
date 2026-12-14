@@ -1,6 +1,16 @@
 # BG27 Eights
 
-A minimal, modern Crazy Eights card game for the browser: you against three computer players (Fox, Owl and Panda).
+A minimal, modern Crazy Eights card game for the browser against computer players.
+
+## Modes
+| Mode | How it works | Players |
+|---|---|---|
+| Classic | One round: first to empty their hand wins | 4 |
+| Duel | One round, head-to-head (a Queen or a single Ace means you go again) | 2 |
+| Quick Eights | One round, four cards each | 4 |
+| Championship | Rounds of penalty points until someone reaches 200 (100/300 in settings); lowest total wins | 4 |
+| Knockout | After each round the player holding the most points is out; last one standing wins | 4 |
+| Marathon | Two decks, three rounds, lowest total wins | 6 |
 Works on phone and desktop, in light and dark mode, and can be added to the iPhone home screen.
 
 ## Rules
@@ -9,7 +19,7 @@ Works on phone and desktop, in light and dark mode, and can be added to the iPho
 - **Stacking:** play several cards of the same number in one go, any suit. The first must match; the last sets the suit.
   Effects add up: two 2s = pick up 4; two Aces = direction unchanged; each Queen jumps one more seat.
 - **2**: the next player picks up 2, unless they stack a 2 (penalties add up).
-- **Q**: play moves to the player opposite. **A**: reverses direction.
+- **Q**: play moves to the player opposite (half-way round with 4 or 6 players; otherwise it skips one). **A**: reverses direction.
 - Can't play? Draw one. If it matches you may play it, or pass.
 - The starting card has no effect, and an 8 never starts the pile.
 - Scoring: cards left in hand are penalty points (8 = 50; A, 2, Q = 20; K, J = 10; others face value).

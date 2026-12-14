@@ -18,16 +18,17 @@
 <!-- @css -->
 </head>
 <body>
-<main id="app">
+<div id="home" class="home" hidden></div>
+<main id="app" hidden>
   <header class="top">
     <button class="ib" data-act="menu" aria-label="Menu"><i class="burger"></i></button>
-    <div class="ttl"><div class="brand">BG27 Eights</div><div id="round" class="rnd"></div></div>
-    <div class="ib score" aria-label="Your points"><span id="myScore">0</span><small>pts</small></div>
+    <div class="ttl"><div id="modeName" class="brand">BG27 Eights</div><div id="round" class="rnd"></div></div>
+    <div class="ib score" aria-label="Your score"><span id="myScore">0</span><small id="myScoreL">pts</small></div>
   </header>
 
   <section class="arena" aria-label="Table">
-    <div id="seat2" class="seat top"></div>
-    <div id="seat1" class="seat left"></div>
+    <div id="topRow" class="toprow"></div>
+    <div id="leftCol" class="side"></div>
     <div class="center">
       <svg id="ring" class="ring" viewBox="0 0 200 200" aria-hidden="true">
         <circle cx="100" cy="100" r="92" />
@@ -40,7 +41,7 @@
       </div>
       <div id="chips" class="chips"></div>
     </div>
-    <div id="seat3" class="seat right"></div>
+    <div id="rightCol" class="side"></div>
   </section>
 
   <section class="turn" aria-live="polite">
