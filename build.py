@@ -23,4 +23,8 @@ html = (src / 'index.html').read_text()
 html = html.replace('<!-- @css -->', '<style>\n' + css + '</style>')
 html = html.replace('<!-- @js -->', '<script>\n' + js.replace('</script', '<\\/script') + '</script>')
 (root / 'index.html').write_text(html)
+# Copies at the old addresses, for browsers still holding an older index.html that links to them.
+(root / 'styles.css').write_text(css)
+(root / 'engine.js').write_text((src / 'engine.js').read_text())
+(root / 'app.js').write_text((src / 'app.js').read_text())
 print(f'index.html: {len(html)//1024} KB, {len(pairs)} light-dark colours converted')
