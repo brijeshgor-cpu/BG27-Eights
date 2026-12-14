@@ -1,0 +1,104 @@
+// Run: node test/engine.test.js
+const E = require('../engine.js');
+const assert = require('assert');
+let pass = 0;
+function t(name, fn) { fn(); pass++; console.log('ok', name); }
+const mk = (seed) => E.newGame({ names: ['You', 'Fox', 'Owl', 'Panda'], rounds: 5, seed });
+const C = (id) => ({ r: id.slice(0, -1), s: id.slice(-1), id });
+
+t('deal: 7 each, 52 cards accounted for, no 8 to start', () => {
+  for (let s = 1; s < 200; s++) {
+    const st = mk(s);
+    st.players.forEach(p => assert.strictEqual(p.hand.length, 7));
+    assert.strictEqual(st.deck.length + st.discard.length + 28, 52);
+    assert.notStrictEqual(E.top(st).r, '8');
+  }
+});
+
+t('matching: suit, rank, 8 wild', () => {
+  const st = mk(1); st.discard = [C('6C')]; st.suit = 'C';
+  assert(E.canPlay(st, C('10C'))); assert(E.canPlay(st, C('6H'))); assert(E.canPlay(st, C('8D')));
+  assert(!E.canPlay(st, C('7D')));
+});
+
+t('8 sets the suit; must choose one', () => {
+  const st = mk(2); st.turn = 0; st.discard = [C('6C')]; st.suit = 'C';
+  st.players[0].hand = [C('8D'), C('3S')];
+  assert.throws(() => E.play(st, 0, '8D'));
+  E.play(st, 0, '8D', 'S');
+  assert.strictEqual(st.suit, 'S'); assert.strictEqual(st.turn, 1);
+});
+
+t('2 = draw two, stacks, then forced draw', () => {
+  const st = mk(3); st.turn = 0; st.discard = [C('6C')]; st.suit = 'C';
+  st.players[0].hand = [C('2C'), C('3S')]; st.players[1].hand = [C('2H'), C('4H')]; st.players[2].hand = [C('9S'), C('KD')];
+  E.play(st, 0, '2C'); assert.strictEqual(st.pending, 2);
+  assert.throws(() => E.play(st, 1, '4H')); // only a 2 while a draw is pending
+  E.play(st, 1, '2H'); assert.strictEqual(st.pending, 4); assert.strictEqual(st.turn, 2);
+  const before = st.players[2].hand.length; E.draw(st, 2);
+  assert.strictEqual(st.players[2].hand.length, before + 4); assert.strictEqual(st.pending, 0); assert.strictEqual(st.turn, 3);
+});
+
+t('Q skips the next player', () => {
+  const st = mk(4); st.turn = 0; st.discard = [C('6C')]; st.suit = 'C';
+  st.players[0].hand = [C('QC'), C('3S')]; E.play(st, 0, 'QC'); assert.strictEqual(st.turn, 2);
+});
+
+t('A reverses direction', () => {
+  const st = mk(5); st.turn = 0; st.discard = [C('6C')]; st.suit = 'C';
+  st.players[0].hand = [C('AC'), C('3S')]; E.play(st, 0, 'AC'); assert.strictEqual(st.dir, -1); assert.strictEqual(st.turn, 3);
+});
+
+t('draw: a playable drawn card may be played or passed; nothing else', () => {
+  const st = mk(6); st.turn = 0; st.discard = [C('6C')]; st.suit = 'C';
+  st.players[0].hand = [C('3S')]; st.deck.push(C('9C'));
+  const ev = E.draw(st, 0); assert(ev.playable); assert.strictEqual(st.turn, 0);
+  assert.throws(() => E.draw(st, 0)); E.pass(st, 0); assert.strictEqual(st.turn, 1);
+});
+
+t('going out scores the others and ends the round', () => {
+  const st = mk(7); st.turn = 0; st.discard = [C('6C')]; st.suit = 'C';
+  st.players[0].hand = [C('9C')]; st.players[1].hand = [C('8S'), C('KD')];
+  E.play(st, 0, '9C');
+  assert.strictEqual(st.phase, 'roundEnd'); assert.strictEqual(st.winner, 0);
+  assert.strictEqual(st.players[1].roundPts, 60); assert.strictEqual(st.players[0].roundPts, 0);
+});
+
+t('full games between computer players always finish and keep 52 cards', () => {
+  for (let s = 1; s <= 300; s++) {
+    const st = mk(s * 7919); let guard = 0;
+    while (st.phase !== 'gameEnd') {
+      if (st.phase === 'roundEnd') { E.nextRound(st); continue; }
+      const mv = E.aiMove(st, st.turn);
+      if (mv.type === 'play') E.play(st, st.turn, mv.id, mv.suit);
+      else if (mv.type === 'draw') E.draw(st, st.turn); else E.pass(st, st.turn);
+      const total = st.deck.length + st.discard.length + st.players.reduce((a, p) => a + p.hand.length, 0);
+      if (st.phase === 'play') assert.strictEqual(total, 52);
+      assert(++guard < 20000, 'game did not end');
+    }
+    assert.strictEqual(st.round, 5);
+  }
+});
+
+t('smart computer beats a random player', () => {
+  let wins = 0, games = 400;
+  for (let s = 1; s <= games; s++) {
+    const st = E.newGame({ names: ['Smart', 'Random'], rounds: 1, seed: s * 31 });
+    let r = s;
+    while (st.phase === 'play') {
+      let mv = E.aiMove(st, st.turn);
+      if (st.turn === 1) {
+        const o = E.playable(st, 1);
+        r = (r * 1103515245 + 12345) & 0x7fffffff;
+        if (o.length) { const c = o[r % o.length]; mv = { type: 'play', id: c.id, suit: 'S' }; }
+      }
+      if (mv.type === 'play') E.play(st, st.turn, mv.id, mv.suit);
+      else if (mv.type === 'draw') E.draw(st, st.turn); else E.pass(st, st.turn);
+    }
+    if (st.winner === 0) wins++;
+  }
+  console.log('   smart win rate vs random:', (wins / games * 100).toFixed(0) + '%');
+  assert(wins / games > 0.5);
+});
+
+console.log(pass + ' tests passed');
