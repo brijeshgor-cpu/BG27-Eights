@@ -50,3 +50,7 @@ If a script error does happen, the page shows a message with a Reload button.
 
 GitHub Pages serves `index.html` from `main`: https://brijeshgor-cpu.github.io/BG27-Eights/
 The game in progress, settings and win record are saved in the browser (`localStorage`).
+
+## Offline and card backs
+- `sw.js` (built from `src/sw.js`, version-stamped) makes the game work offline after one visit: network first, saved copy with no signal.
+- Settings → Card back: Midnight, Prism, Royal, Classic, Emerald, Sunset, Paper (`opts.back`, set on `<html data-back>`).

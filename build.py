@@ -28,6 +28,9 @@ html = (src / 'index.html').read_text()
 html = html.replace('<!-- @css -->', '<style>\n' + css + '</style>')
 html = html.replace('<!-- @js -->', '<script>\n' + js.replace('</script', '<\\/script') + '</script>')
 (root / 'index.html').write_text(html)
+import hashlib
+ver = hashlib.sha256(html.encode()).hexdigest()[:10]
+(root / 'sw.js').write_text((src / 'sw.js').read_text().replace('@version', ver))
 # Copies at the old addresses, for browsers still holding an older index.html that links to them.
 (root / 'styles.css').write_text(css)
 (root / 'engine.js').write_text((src / 'engine.js').read_text())

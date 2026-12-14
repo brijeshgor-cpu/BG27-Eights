@@ -33,7 +33,11 @@
     get(k, d) { try { const v = localStorage.getItem('bg27e:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('bg27e:' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
   };
-  let opts = Object.assign({ target: 200, timer: true, speed: 1 }, store.get('set', {}));
+  let opts = Object.assign({ target: 200, timer: true, speed: 1, back: 'midnight' }, store.get('set', {}));
+  const BACKS = [['midnight', 'Midnight'], ['prism', 'Prism'], ['royal', 'Royal'], ['classic', 'Classic'],
+    ['emerald', 'Emerald'], ['sunset', 'Sunset'], ['paper', 'Paper']];
+  function applyBack() { document.documentElement.dataset.back = BACKS.some((x) => x[0] === opts.back) ? opts.back : 'midnight'; }
+  applyBack();
   const STATS0 = { games: 0, wins: 0, rounds: 0, roundWins: 0, m: {}, streak: 0, best: 0, scoreSum: 0, scoreN: 0, low: null, mostRounds: 0, roundsSum: 0, xp: 0 };
   let stats = Object.assign({}, STATS0, store.get('stats', {}));
   if (!stats.m) stats.m = {};
@@ -435,7 +439,9 @@
   function settingsHTML() {
     return `<div class="set"><span>Turn timer (30 s)</span>${seg('timer', [true, false], ['On', 'Off'])}</div>
       <div class="set"><span>Opponent speed</span>${seg('speed', [0, 1, 2], ['Calm', 'Normal', 'Fast'])}</div>
-      <div class="set"><span>Championship ends at</span>${seg('target', [100, 200, 300], ['100', '200', '300'])}</div>`;
+      <div class="set"><span>Championship ends at</span>${seg('target', [100, 200, 300], ['100', '200', '300'])}</div>
+      <div class="set col"><span>Card back</span><div class="backs">${BACKS.map(([k, n]) =>
+        `<button class="bkopt ${opts.back === k ? 'on' : ''}" data-act="opt" data-k="back" data-v="${k}" aria-label="${n} card back"><div class="card back bk-${k}"><b>8</b></div><small>${n}</small></button>`).join('')}</div></div>`;
   }
   function rulesHTML() {
     return `<ul class="rules">
@@ -623,9 +629,10 @@
       case 'reset': statsSheet(true); break;
       case 'reset2': stats = JSON.parse(JSON.stringify(STATS0)); store.set('stats', stats); statsSheet(false); if (homeOn) $('#home').innerHTML = homeHTML(); break;
       case 'opt': {
-        let v = b.dataset.v; v = v === 'true' ? true : v === 'false' ? false : +v;
+        let v = b.dataset.v; v = v === 'true' ? true : v === 'false' ? false : isNaN(+v) ? v : +v;
         opts[b.dataset.k] = v; store.set('set', opts);
         b.parentElement.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        if (b.dataset.k === 'back') applyBack();
         if (!homeOn && st) { tmKey = null; render(); }
         break;
       }
@@ -645,5 +652,8 @@
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (st && !homeOn) render(); }, 80); });
 
   showHome();
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
   if (location.search.includes('debug')) window.BG27 = { get st() { return st; }, E, act, render, startGame, showHome };
 }

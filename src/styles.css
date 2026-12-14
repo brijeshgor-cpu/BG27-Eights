@@ -375,3 +375,44 @@ button:disabled{cursor:default}
 .pile.must .darr svg{animation:darrB 1s ease-in-out infinite}
 @keyframes darrB{0%,100%{transform:translateY(-4px)}50%{transform:translateY(6px)}}
 @media (prefers-reduced-motion:reduce){.pile.must .darr svg{animation:none}}
+
+/* v8: card back designs (Settings → Card back). Each works as :root[data-back=x] (the game) and .bk-x (the swatches). */
+.back{--bs1:#2A2C30;--bs2:#3A3C41;box-shadow:3px 3px 0 var(--bs1),6px 6px 0 var(--bs2),0 10px 20px rgba(0,0,0,.15)}
+.back.go{box-shadow:0 0 0 2.5px var(--accent),3px 3px 0 var(--bs1),6px 6px 0 var(--bs2),0 10px 24px rgba(62,123,250,.3)}
+.back.thin{box-shadow:0 10px 20px rgba(0,0,0,.15)}
+:root[data-back=midnight] .back,:root:root .back.bk-midnight{background:#16171A;--bs1:#2A2C30;--bs2:#3A3C41}
+:root[data-back=midnight] .back::before,:root:root .back.bk-midnight::before{border:1.5px solid #34363B;background:repeating-linear-gradient(45deg,transparent 0 7px,#202226 7px 8px)}
+:root[data-back=midnight] .back b,:root:root .back.bk-midnight b{color:#F6F5F2;text-shadow:none}
+
+:root[data-back=prism] .back,:root:root .back.bk-prism{background:conic-gradient(from 45deg,#7A4CD9 0 25%,#E0394A 0 50%,#25A05E 0 75%,#2F74E8 0);--bs1:#4E2F96;--bs2:#33205F}
+:root[data-back=prism] .back::before,:root:root .back.bk-prism::before{border:1.5px solid rgba(255,255,255,.55);background:radial-gradient(circle at 50% 50%,#fff 0 30%,transparent 31%)}
+:root[data-back=prism] .back b,:root:root .back.bk-prism b{color:#16171A;text-shadow:none}
+
+:root[data-back=royal] .back,:root:root .back.bk-royal{background:linear-gradient(160deg,#4247E0,#23268F);--bs1:#2B2EA0;--bs2:#1B1D6B}
+:root[data-back=royal] .back::before,:root:root .back.bk-royal::before{border:1.5px solid rgba(255,255,255,.35);background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cg fill='%23fff' fill-opacity='.16' font-family='Arial' font-size='11'%3E%3Ctext x='2' y='11'%3E%E2%99%A0%3C/text%3E%3Ctext x='16' y='11'%3E%E2%99%A5%3C/text%3E%3Ctext x='2' y='25'%3E%E2%99%A6%3C/text%3E%3Ctext x='16' y='25'%3E%E2%99%A3%3C/text%3E%3C/g%3E%3C/svg%3E") center/14px 14px}
+:root[data-back=royal] .back b,:root:root .back.bk-royal b{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+
+:root[data-back=classic] .back,:root:root .back.bk-classic{background:#C8323F;--bs1:#9C2430;--bs2:#6F1922}
+:root[data-back=classic] .back::before,:root:root .back.bk-classic::before{border:2px solid #fff;background:repeating-linear-gradient(45deg,rgba(255,255,255,.2) 0 1.5px,transparent 1.5px 7px),repeating-linear-gradient(-45deg,rgba(255,255,255,.2) 0 1.5px,transparent 1.5px 7px)}
+:root[data-back=classic] .back b,:root:root .back.bk-classic b{color:#fff;background:#C8323F;padding:0 .14em;border-radius:6px;text-shadow:none}
+
+:root[data-back=emerald] .back,:root:root .back.bk-emerald{background:radial-gradient(circle at 50% 40%,#2A9B62,#13603B);--bs1:#0F5233;--bs2:#0A3B25}
+:root[data-back=emerald] .back::before,:root:root .back.bk-emerald::before{border:1.5px solid #E6C15A;background:radial-gradient(circle at 50% 50%,transparent 0 33%,rgba(230,193,90,.9) 34% 36%,transparent 37%)}
+:root[data-back=emerald] .back b,:root:root .back.bk-emerald b{color:#F3D77A;text-shadow:0 2px 6px rgba(0,0,0,.3)}
+
+:root[data-back=sunset] .back,:root:root .back.bk-sunset{background:linear-gradient(150deg,#FF8A3D,#E0394A 55%,#7A4CD9);--bs1:#A8323F;--bs2:#6B2A7A}
+:root[data-back=sunset] .back::before,:root:root .back.bk-sunset::before{border:1.5px solid rgba(255,255,255,.5);background:repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.17) 0 2px,transparent 2px 9px)}
+:root[data-back=sunset] .back b,:root:root .back.bk-sunset b{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.3)}
+
+:root[data-back=paper] .back,:root:root .back.bk-paper{background:#F4F2EC;--bs1:#D8D3C8;--bs2:#BCB6AA}
+:root[data-back=paper] .back::before,:root:root .back.bk-paper::before{border:1.5px solid #CFCAC0;background:radial-gradient(#C3BCAE 1px,transparent 1.4px) 0 0/8px 8px}
+:root[data-back=paper] .back b,:root:root .back.bk-paper b{color:#16171A;text-shadow:none}
+
+.set.col{flex-direction:column;align-items:stretch;gap:12px}
+.backs{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 8px}
+.bkopt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 6px;border-radius:14px;background:transparent}
+.bkopt .card{--cw:46px;border-radius:8px;box-shadow:0 3px 8px rgba(0,0,0,.18)}
+.bkopt .card::before{border-radius:5px}
+.bkopt small{font-size:12px;font-weight:600;color:var(--sub)}
+.bkopt.on{background:var(--tile);box-shadow:inset 0 0 0 2px var(--accent)}
+.bkopt.on small{color:var(--text,inherit)}
