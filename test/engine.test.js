@@ -1,5 +1,5 @@
 // Run: node test/engine.test.js
-const E = require('../engine.js');
+const E = require('../src/engine.js');
 const assert = require('assert');
 let pass = 0;
 function t(name, fn) { fn(); pass++; console.log('ok', name); }

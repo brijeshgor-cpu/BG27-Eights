@@ -24,11 +24,18 @@ Keyboard: `d` draw/pass, `Enter` play the selected card, `Esc` close a panel.
 ## Files
 | File | What it is |
 |---|---|
-| `index.html` | Page shell |
-| `styles.css` | Look and layout |
-| `engine.js` | Rules and computer players (pure logic, works in Node too) |
-| `app.js` | Table, controls, turn flow, saving |
-| `test/engine.test.js` | Rules tests and 300 simulated games: `node test/engine.test.js` |
+| `src/index.html` | Page shell |
+| `src/styles.css` | Look and layout |
+| `src/engine.js` | Rules and computer players (pure logic, works in Node too) |
+| `src/app.js` | Table, controls, turn flow, saving |
+| `build.py` | Builds `index.html` |
+| `index.html` | **Generated: don't edit.** One self-contained page (CSS and JS inlined) |
+| `test/engine.test.js` | Rules tests and 300 simulated games |
 
-No build step. Open `index.html`, or serve the folder with any static host (Cloudflare Pages, GitHub Pages).
+Edit `src/`, then run `python3 build.py` and `node test/engine.test.js`, and commit `index.html` with the change.
+The build inlines everything, so a browser can never mix an old page with new scripts (GitHub Pages caches files
+for 10 minutes), and rewrites CSS `light-dark()` colours so they also work on iOS before 17.5.
+If a script error does happen, the page shows a message with a Reload button.
+
+GitHub Pages serves `index.html` from `main`: https://brijeshgor-cpu.github.io/BG27-Eights/
 The game in progress, settings and win record are saved in the browser (`localStorage`).

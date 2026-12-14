@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>BG27 Eights</title>
+<meta name="claude:search" content="BG27 Eights is a Crazy Eights card game played against three computer opponents. Match the top card by suit or rank, play an 8 to change the suit, and use 2s, Queens and Aces to make opponents draw, skip or reverse. A minimal, modern card table with light and dark modes, scored over several rounds.">
+<meta name="theme-color" content="#F6F5F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1012" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="BG27 Eights">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<!-- @css -->
+</head>
+<body>
+<main id="app">
+  <header class="top">
+    <button class="ib" data-act="menu" aria-label="Menu"><i class="burger"></i></button>
+    <div class="ttl"><div class="brand">BG27 Eights</div><div id="round" class="rnd"></div></div>
+    <div class="ib score" aria-label="Your points"><span id="myScore">0</span><small>pts</small></div>
+  </header>
+
+  <section class="arena" aria-label="Table">
+    <div id="seat2" class="seat top"></div>
+    <div id="seat1" class="seat left"></div>
+    <div class="center">
+      <svg id="ring" class="ring" viewBox="0 0 200 200" aria-hidden="true">
+        <circle cx="100" cy="100" r="92" />
+        <path d="M100 8 l10 -6 v12z" /><path d="M192 100 l6 10 h-12z" /><path d="M100 192 l-10 6 v-12z" /><path d="M8 100 l-6 -10 h12z" />
+      </svg>
+      <div class="piles">
+        <div class="pile"><button id="deck" class="card back" data-act="draw" aria-label="Draw a card"><b>8</b></button><small id="deckN"></small></div>
+        <div class="pile"><div id="discard" class="disc"></div><small>&nbsp;</small></div>
+      </div>
+      <div id="chips" class="chips"></div>
+    </div>
+    <div id="seat3" class="seat right"></div>
+  </section>
+
+  <section class="turn" aria-live="polite">
+    <h2 id="turnT"></h2>
+    <p id="turnS"></p>
+    <div id="tm" class="timer" hidden><i></i></div>
+  </section>
+
+  <section id="hand" class="hand" aria-label="Your hand"></section>
+
+  <nav id="bar" class="bar"></nav>
+</main>
+
+<div id="scrim" class="scrim" hidden data-act="scrim"></div>
+<div id="sheet" class="sheet" hidden role="dialog" aria-modal="true"></div>
+<div id="toast" class="toast" hidden></div>
+<div id="oops" class="oops" hidden><b>Something went wrong loading the game.</b><span id="oopsMsg"></span><button onclick="try{localStorage.removeItem('bg27e:game')}catch(e){};location.reload()">Reload</button></div>
+
+<!-- @js -->
+</body>
+</html>

@@ -223,3 +223,5 @@ button:disabled{cursor:default}
 .chips{flex-wrap:nowrap;gap:6px}
 .chip{font-size:12px;padding:6px 11px;white-space:nowrap}
 .center{gap:14px}
+.oops{position:fixed;left:16px;right:16px;top:30%;z-index:200;background:#fff;color:#16171A;border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:10px;font-size:14px}
+.oops[hidden]{display:none}.oops button{height:48px;border-radius:14px;background:#16171A;color:#fff;font-weight:600}
