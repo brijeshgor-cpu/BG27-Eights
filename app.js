@@ -527,7 +527,6 @@
   }
 
   // ---------- home ----------
-  function lvBadge() { return `<span class="lvb">${level(stats.xp).l}</span>`; }
   function homeHTML() {
     const fan = [{ r: '8', s: 'S', id: 'h8' }, { r: '2', s: 'D', id: 'h2' }, { r: 'Q', s: 'C', id: 'hq' }, { r: 'A', s: 'H', id: 'ha' }]
       .map((c, k) => cardHTML(c, 'hf', `--i:${k}`)).join('');
@@ -549,7 +548,7 @@
     }).join('');
     return `<div class="hwrap">
       <header class="htop"><span class="logo">${ICON.eight}</span><b>BG27 Eights</b>
-        <button class="ib hi" data-act="stats" aria-label="Statistics">${ICON.bars}${lvBadge()}</button>
+        <button class="ib hi" data-act="stats" aria-label="Statistics">${ICON.bars}</button>
         <button class="ib hi" data-act="rules" aria-label="How to play">${ICON.book}</button>
         <button class="ib hi" data-act="settings" aria-label="Settings">${ICON.gear}</button></header>
       <section class="hero"><div class="hfan">${fan}</div><h1>Crazy Eights,<br>your house rules.</h1></section>
