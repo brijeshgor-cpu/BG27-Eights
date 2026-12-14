@@ -6,15 +6,18 @@ Works on phone and desktop, in light and dark mode, and can be added to the iPho
 ## Rules
 - Match the top card's **suit or number**. The first player to empty their hand wins the round.
 - **8** is wild: play it any time and pick the next suit.
-- **2**: the next player draws 2, unless they stack a 2 (penalties add up).
-- **Q**: skips the next player. **A**: reverses direction.
+- **Stacking:** play several cards of the same number in one go, any suit. The first must match; the last sets the suit.
+  Effects add up: two 2s = pick up 4; two Aces = direction unchanged; each Queen jumps one more seat.
+- **2**: the next player picks up 2, unless they stack a 2 (penalties add up).
+- **Q**: play moves to the player opposite. **A**: reverses direction.
 - Can't play? Draw one. If it matches you may play it, or pass.
 - The starting card has no effect, and an 8 never starts the pile.
-- Scoring: cards left in hand are penalty points (8 = 50; 2, Q, A = 20; J, K = 10; others face value).
-  Lowest total after 3, 5 or 7 rounds wins.
+- Scoring: cards left in hand are penalty points (8 = 50; A, 2 = 20; K, Q, J = 10; others face value).
+  The game ends when someone reaches 200 (100 or 300 in the menu); lowest total wins.
+- While a +2 is pending, only a 2 can be played (an 8 doesn't block it).
 
 ## Controls
-Tap a card to select it, tap again (or **Play**) to play it. The bulb suggests a move. A 30-second turn timer
+Tap a card to select it, tap again (or **Play**) to play it. To stack, tap the other cards of that number too (a number shows the order). The bulb suggests a move. A 30-second turn timer
 (on by default, can be turned off in the menu) plays the suggested move for you when it runs out.
 Keyboard: `d` draw/pass, `Enter` play the selected card, `Esc` close a panel.
 

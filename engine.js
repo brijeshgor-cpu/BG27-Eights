@@ -2,7 +2,7 @@
    The state is plain JSON, so it can be saved and resumed. */
 (function (root) {
   'use strict';
-  var VERSION = 1;
+  var VERSION = 2;
   var SUITS = ['S', 'H', 'C', 'D'];
   var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   var SYM = { S: '♠', H: '♥', D: '♦', C: '♣' };
@@ -11,8 +11,8 @@
 
   function value(c) {
     if (c.r === '8') return 50;
-    if (c.r === '2' || c.r === 'Q' || c.r === 'A') return 20;
-    if (c.r === 'J' || c.r === 'K') return 10;
+    if (c.r === '2' || c.r === 'A') return 20;
+    if (c.r === 'J' || c.r === 'Q' || c.r === 'K') return 10;
     return +c.r;
   }
   function label(c) { return c.r + SYM[c.s]; }
@@ -38,7 +38,7 @@
 
   function newGame(o) {
     var st = {
-      v: VERSION, seed: o.seed | 0, rounds: o.rounds || 5, round: 0,
+      v: VERSION, seed: o.seed | 0, target: o.target || 200, round: 0,
       players: o.names.map(function (n, i) { return { name: n, ai: i > 0, hand: [], score: 0, last: '' }; })
     };
     startRound(st);
@@ -108,32 +108,42 @@
     return got;
   }
 
-  function play(st, pi, id, suit) {
+  // ids: one card id, or several of the same number (played in that order; the last one sets the suit).
+  function play(st, pi, ids, suit) {
     check(st, pi);
     var p = st.players[pi];
-    var idx = p.hand.findIndex(function (c) { return c.id === id; });
-    if (idx < 0) throw new Error('Card not in hand');
-    var c = p.hand[idx];
+    if (!Array.isArray(ids)) ids = [ids];
+    if (!ids.length || new Set(ids).size !== ids.length) throw new Error('Pick a card');
+    var cards = ids.map(function (id) {
+      var c = p.hand.find(function (x) { return x.id === id; });
+      if (!c) throw new Error('Card not in hand');
+      return c;
+    });
+    var c = cards[0], last = cards[cards.length - 1], k = cards.length;
+    if (cards.some(function (x) { return x.r !== c.r; })) throw new Error('Only cards of the same number can be stacked');
     if (st.drawn && c.id !== st.drawn) throw new Error('Play the card you drew, or pass');
     if (!canPlay(st, c)) throw new Error('That card does not match');
     if (c.r === RULES.wild && !SYM[suit]) throw new Error('Choose a suit');
-    p.hand.splice(idx, 1);
-    st.discard.push(c);
-    st.suit = c.r === RULES.wild ? suit : c.s;
+    p.hand = p.hand.filter(function (x) { return ids.indexOf(x.id) < 0; });
+    cards.forEach(function (x) { st.discard.push(x); });
+    st.suit = c.r === RULES.wild ? suit : last.s;
     st.drawn = null;
     st.stuck = 0;
-    var n = st.players.length, ev = { pi: pi, kind: 'play', card: c, suit: st.suit };
-    p.last = 'played ' + label(c) + (c.r === RULES.wild ? ', ' + SYM[suit] : '');
+    var n = st.players.length, ev = { pi: pi, kind: 'play', card: last, cards: cards, k: k, suit: st.suit };
+    p.last = 'played ' + cards.map(label).join(' ') + (c.r === RULES.wild ? ', ' + SYM[suit] : '');
     st.ev = ev;
     if (!p.hand.length) { endRound(st, pi); return ev; }
     if (c.r === RULES.draw2) {
-      st.pending += 2; ev.effect = 'draw2'; ev.target = nextIdx(st, 1); ev.n = st.pending; advance(st, 1);
-    } else if (c.r === RULES.skip) {
+      st.pending += 2 * k; ev.effect = 'draw2'; ev.target = nextIdx(st, 1); ev.n = st.pending; advance(st, 1);
+    } else if (c.r === RULES.skip) { // each Queen jumps one more seat: with 4 players, one Queen = the player opposite
       ev.effect = 'skip'; ev.target = nextIdx(st, 1);
-      st.players[ev.target].last = 'skipped'; advance(st, 2);
-    } else if (c.r === RULES.reverse) {
-      st.dir = -st.dir; ev.effect = 'reverse';
-      if (n === 2) { ev.target = nextIdx(st, 1); advance(st, 2); } else advance(st, 1);
+      ev.skipped = [];
+      for (var j = 1; j <= k; j++) { var sk = nextIdx(st, j); if (sk !== pi) { st.players[sk].last = 'skipped'; ev.skipped.push(sk); } }
+      advance(st, 1 + k);
+    } else if (c.r === RULES.reverse) { // each Ace flips direction
+      if (k % 2) st.dir = -st.dir;
+      ev.effect = 'reverse';
+      if (n === 2) advance(st, 1 + k); else advance(st, 1);
     } else {
       if (c.r === RULES.wild) ev.effect = 'wild';
       advance(st, 1);
@@ -183,7 +193,7 @@
   function endRound(st, wi) {
     st.players.forEach(function (p) { p.roundPts = handPts(p); p.score += p.roundPts; });
     st.winner = wi;
-    st.phase = st.round >= st.rounds ? 'gameEnd' : 'roundEnd';
+    st.phase = st.players.some(function (p) { return p.score >= st.target; }) ? 'gameEnd' : 'roundEnd';
   }
   function stalemate(st) { // lowest hand wins the round
     var best = 0;
@@ -212,17 +222,30 @@
     var nextP = st.players[nextIdx(st, 1)], threat = nextP.hand.length <= 2;
     var best = null, bs = -1e9;
     opts.forEach(function (c) {
-      var rest = p.hand.filter(function (x) { return x.id !== c.id; }), s = 0;
+      var group = [c];
+      if (c.r !== RULES.wild) { // stack every other card of this number; end on the suit we hold most of
+        var more = p.hand.filter(function (x) { return x.r === c.r && x.id !== c.id; });
+        var left = p.hand.filter(function (x) { return x.r !== c.r; });
+        more.sort(function (a, b) {
+          var ca = left.filter(function (x) { return x.s === a.s; }).length, cb = left.filter(function (x) { return x.s === b.s; }).length;
+          return ca - cb;
+        });
+        group = group.concat(more);
+      }
+      var ids = group.map(function (x) { return x.id; });
+      var rest = p.hand.filter(function (x) { return ids.indexOf(x.id) < 0; });
+      var lastS = group[group.length - 1].s, s = 0;
       if (c.r === RULES.wild) { s -= 30; if (rest.length <= 1) s += 60; } // save 8s
-      else s += 3 * rest.filter(function (x) { return x.s === c.s; }).length; // keep control of a suit
-      s += value(c) / 5; // shed points
+      else s += 3 * rest.filter(function (x) { return x.s === lastS; }).length; // keep control of a suit
+      s += group.reduce(function (a, x) { return a + value(x); }, 0) / 5 + 6 * (group.length - 1); // shed cards and points
+      if (!rest.length) s += 100;
       if (c.r === RULES.draw2) s += threat ? 25 : 4;
       if (c.r === RULES.skip) s += threat ? 22 : 3;
       if (c.r === RULES.reverse) s += threat ? (st.players.length === 2 ? 22 : 6) : 1;
-      if (s > bs) { bs = s; best = c; }
+      if (s > bs) { bs = s; best = { c: c, ids: ids }; }
     });
-    var mv = { type: 'play', id: best.id };
-    if (best.r === RULES.wild) mv.suit = bestSuit(p.hand.filter(function (x) { return x.id !== best.id; })) || best.s;
+    var mv = { type: 'play', id: best.ids[0], ids: best.ids };
+    if (best.c.r === RULES.wild) mv.suit = bestSuit(p.hand.filter(function (x) { return x.id !== best.c.id; })) || best.c.s;
     return mv;
   }
 

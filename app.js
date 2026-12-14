@@ -6,21 +6,21 @@
   const KEYS = ['me', 'fox', 'owl', 'panda'];
   const SEAT = [['0px', '260px'], ['-150px', '-210px'], ['0px', '-240px'], ['150px', '-210px']];
   const TURN_SECS = 30;
-  const TAG = { '2': '+2', Q: 'SKIP', A: 'REV', '8': 'WILD' };
+  const TAG = { '2': '+2', Q: 'JUMP', A: 'REV', '8': 'WILD' };
 
   const store = {
     get(k, d) { try { const v = localStorage.getItem('bg27e:' + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem('bg27e:' + k, JSON.stringify(v)); } catch (e) { /* private mode */ } }
   };
-  let opts = Object.assign({ rounds: 5, timer: true, speed: 1 }, store.get('set', {}));
+  let opts = Object.assign({ target: 200, timer: true, speed: 1 }, store.get('set', {}));
   let stats = Object.assign({ games: 0, wins: 0, rounds: 0, roundWins: 0 }, store.get('stats', {}));
   let st = store.get('game', null);
   if (!st || st.v !== E.VERSION || !st.players || st.phase === 'gameEnd') st = fresh();
 
-  let sel = null, landFrom = null, newIds = [], aiT = null, tmT = null, tmKey = null, toastT = null, sheetKind = null;
+  let sel = [], landFrom = null, newIds = [], aiT = null, tmT = null, tmKey = null, toastT = null, sheetKind = null;
 
   function fresh() {
-    return E.newGame({ names: ['You', 'Fox', 'Owl', 'Panda'], rounds: opts.rounds, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0 });
+    return E.newGame({ names: ['You', 'Fox', 'Owl', 'Panda'], target: opts.target, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0 });
   }
   function save() { store.set('game', st); }
   function delay() { return [1300, 850, 450][opts.speed] || 850; }
@@ -31,17 +31,17 @@
     return sk(a) - sk(b) || rk(a) - rk(b);
   }
 
-  function cardHTML(c, cls, style) {
+  function cardHTML(c, cls, style, num) {
     const t = TAG[c.r];
     return `<div class="card k-${c.s} ${c.r === '8' ? 'w8' : ''} ${cls || ''}" data-id="${c.id}" style="${style || ''}">` +
       `<span class="r">${c.r}</span><span class="s">${SYM[c.s]}</span>${t ? `<span class="tag">${t}</span>` : ''}` +
-      `${c.r === '8' ? '' : `<span class="big">${SYM[c.s]}</span>`}</div>`;
+      `${c.r === '8' ? '' : `<span class="big">${SYM[c.s]}</span>`}${num ? `<span class="ord">${num}</span>` : ''}</div>`;
   }
 
   // ---------- drawing ----------
   function render() {
     const me = st.players[0], myTurn = st.phase === 'play' && st.turn === 0;
-    $('#round').innerHTML = `Round <b>${st.round}</b> of ${st.rounds}`;
+    $('#round').innerHTML = `Round <b>${st.round}</b> · ends at ${st.target}`;
     $('#myScore').textContent = me.score;
 
     $('#opps').innerHTML = [1, 2, 3].map((i) => {
@@ -81,6 +81,9 @@
       if (st.pending) S = ok.length ? `Stack a 2, or draw ${st.pending}` : `No 2 to stack: draw ${st.pending}`;
       else if (st.drawn) S = ok.length ? `You drew ${E.label(ok[0])}: play it or pass` : 'Pass';
       else if (!ok.length) S = 'No match: draw a card';
+      else if (sel.length && me.hand.some((c) => c.r === selRank() && !sel.includes(c.id)))
+        S = `Tap your other ${selRank()}s to stack them`;
+      else if (sel.length > 1) S = `The last card you tapped sets the suit`;
       else S = `Match ${t.r === '8' ? '' : t.r + ' or '}${SYM[st.suit]}, or play an 8`;
     } else { T = `${st.players[st.turn].name}'s turn`; S = st.pending ? `Must stack a 2 or draw ${st.pending}` : ' '; }
     $('#turnT').textContent = T;
@@ -89,23 +92,26 @@
     // hand
     const hand = me.hand.slice().sort(order);
     const ok = new Set(myTurn ? E.playable(st, 0).map((c) => c.id) : []);
-    if (sel && !ok.has(sel)) sel = null;
+    if (sel.length && !ok.has(sel[0])) sel = [];
+    const rank = selRank();
     const box = $('#hand'), W = box.clientWidth, cw = parseFloat(getComputedStyle(deck).width) || 84;
     const step = hand.length > 1 ? Math.min(cw * 0.62, (W - cw) / (hand.length - 1)) : 0;
     const left0 = (W - (cw + step * (hand.length - 1))) / 2;
     box.innerHTML = hand.map((c, i) => {
-      const cls = [myTurn ? (ok.has(c.id) ? 'ok' : 'dim') : '', sel === c.id ? 'sel' : '', newIds.includes(c.id) ? 'new' : ''].join(' ');
-      return cardHTML(c, cls, `left:${left0 + i * step}px;z-index:${i + 1}`);
+      const can = ok.has(c.id) || (rank && c.r === rank);
+      const si = sel.indexOf(c.id);
+      const cls = [myTurn ? (can ? 'ok' : 'dim') : '', si >= 0 ? 'sel' : '', newIds.includes(c.id) ? 'new' : ''].join(' ');
+      return cardHTML(c, cls, `left:${left0 + i * step}px;z-index:${i + 1}`, sel.length > 1 && si >= 0 ? si + 1 : 0);
     }).join('');
     newIds = [];
 
     // buttons
-    const selC = sel && me.hand.find((c) => c.id === sel);
+    const selC = sel.map((id) => me.hand.find((c) => c.id === id)).filter(Boolean);
     const draw = st.drawn ? `<button class="btn" data-act="pass" ${myTurn ? '' : 'disabled'}>Pass</button>`
       : `<button class="btn" data-act="draw" ${canDraw ? '' : 'disabled'}>${st.pending && myTurn ? 'Draw ' + st.pending : 'Draw'}</button>`;
     $('#bar').innerHTML = draw +
       `<button class="btn sq" data-act="hint" aria-label="Hint" ${myTurn && ok.size ? '' : 'disabled'}><span class="bulb"></span></button>` +
-      `<button class="btn pri" data-act="play" ${selC ? '' : 'disabled'}>${selC ? 'Play ' + E.label(selC) : 'Play'}</button>`;
+      `<button class="btn pri" data-act="play" ${selC.length ? '' : 'disabled'}>${selC.length ? 'Play ' + selC.map(E.label).join(' ') : 'Play'}</button>`;
 
     timer();
   }
@@ -114,11 +120,11 @@
   function act(pi, mv) {
     let ev;
     try {
-      if (mv.type === 'play') { ev = E.play(st, pi, mv.id, mv.suit); landFrom = pi; }
+      if (mv.type === 'play') { ev = E.play(st, pi, mv.ids || mv.id, mv.suit); landFrom = pi; }
       else if (mv.type === 'draw') { ev = E.draw(st, pi); if (pi === 0 && ev.cards) newIds = ev.cards.map((c) => c.id); }
       else ev = E.pass(st, pi);
     } catch (e) { toast(e.message); return; }
-    sel = null;
+    sel = [];
     save();
     render();
     if (pi !== 0 && ev && (ev.kind === 'draw' || ev.kind === 'forced')) bump(pi);
@@ -128,8 +134,9 @@
   function announce(ev) {
     if (!ev) return;
     const who = (i) => i === 0 ? 'You' : st.players[i].name;
-    if (ev.effect === 'skip' && ev.target === 0) toast(`${who(ev.pi)} skipped you`);
+    if (ev.effect === 'skip' && ev.skipped && ev.skipped.includes(0)) toast(`${who(ev.pi)} played a Queen: play jumps past you`);
     else if (ev.effect === 'draw2' && ev.target === 0) toast(`+${ev.n} on you: stack a 2 or draw ${ev.n}`);
+    else if (ev.k > 1 && ev.pi !== 0) toast(`${who(ev.pi)} stacked ${ev.cards.map(E.label).join(' ')}`);
     else if (ev.effect === 'wild' && ev.pi !== 0) toast(`${who(ev.pi)} played an 8: ${NAME[ev.suit]}`);
     else if (ev.effect === 'reverse' && ev.pi !== 0) toast('Direction reversed');
     else if (ev.kind === 'draw' && ev.pi === 0 && !ev.playable && ev.n) toast(`Drew ${E.label(ev.cards[0])}: no match`);
@@ -166,11 +173,15 @@
     }, TURN_SECS * 1000);
   }
 
-  function choose(id) {
-    const c = st.players[0].hand.find((x) => x.id === id);
-    if (!c) return;
-    if (c.r === '8') return suitSheet(c);
-    act(0, { type: 'play', id });
+  function selRank() {
+    const c = sel.length && st.players[0].hand.find((x) => x.id === sel[0]);
+    return c ? c.r : null;
+  }
+  function choose() {
+    const ids = sel.filter((id) => st.players[0].hand.some((x) => x.id === id));
+    if (!ids.length) return;
+    if (selRank() === '8') return suitSheet(ids);
+    act(0, { type: 'play', ids });
   }
 
   // ---------- sheets ----------
@@ -181,12 +192,12 @@
   }
   function closeSheet() { $('#sheet').hidden = true; $('#scrim').hidden = true; sheetKind = null; }
 
-  function suitSheet(c) {
-    const rest = st.players[0].hand.filter((x) => x.id !== c.id);
-    const best = E.bestSuit(rest) || c.s;
+  function suitSheet(ids) {
+    const rest = st.players[0].hand.filter((x) => !ids.includes(x.id));
+    const best = E.bestSuit(rest) || 'S';
     const cnt = (s) => rest.filter((x) => x.s === s && x.r !== '8').length;
     openSheet('suit', `<h3>Crazy 8: pick a suit</h3><p class="lead">The next player must follow it. Best is the suit you hold most of.</p>
-      <div class="suits">${E.SUITS.map((s) => `<button class="su k-${s} ${s === best ? 'best' : ''}" data-act="suit" data-s="${s}" data-id="${c.id}">
+      <div class="suits">${E.SUITS.map((s) => `<button class="su k-${s} ${s === best ? 'best' : ''}" data-act="suit" data-s="${s}" data-ids="${ids.join(',')}">
       <span class="g">${SYM[s]}</span><b>${NAME[s]}</b><small>${cnt(s)} in hand</small><span class="bg">${SYM[s]}</span></button>`).join('')}</div>`);
   }
 
@@ -206,12 +217,12 @@
     const won = st.winner === 0;
     if (st.phase === 'roundEnd') {
       openSheet('end', `<h3>${won ? 'You went out' : st.players[st.winner].name + ' went out'}</h3>
-        <p class="lead">Round ${st.round} of ${st.rounds}. Cards left count against you: 8 = 50, 2/Q/A = 20, J/K = 10, others face value. Lowest total wins.</p>
+        <p class="lead">Round ${st.round}. Cards left count against you: 8 = 50, A and 2 = 20, K, Q, J = 10, others face value. The game ends when someone reaches ${st.target}; lowest total wins.</p>
         ${rowsHTML(true)}<button class="big-btn" data-act="next">Next round</button>`);
     } else {
       const s = E.standings(st), champ = s[0];
       openSheet('end', `<h3>${champ.i === 0 ? 'You win BG27 Eights' : champ.name + ' wins'}</h3>
-        <p class="lead">Final standings after ${st.rounds} rounds, lowest points first.</p>
+        <p class="lead">${E.standings(st).slice(-1)[0].name} reached ${st.target} after ${st.round} rounds. Lowest total wins.</p>
         ${rowsHTML(true)}<button class="big-btn" data-act="new">Play again</button>`);
     }
   }
@@ -222,21 +233,22 @@
     const pct = stats.games ? Math.round(stats.wins / stats.games * 100) + '%' : '–';
     openSheet('menu', `<h3>BG27 Eights</h3>
       <div class="stats"><div><b>${stats.games}</b><small>Games</small></div><div><b>${stats.wins}</b><small>Wins</small></div><div><b>${pct}</b><small>Win rate</small></div></div>
-      <div class="set"><span>Rounds per game</span>${seg('rounds', [3, 5, 7], ['3', '5', '7'])}</div>
+      <div class="set"><span>Game ends at</span>${seg('target', [100, 200, 300], ['100', '200', '300'])}</div>
       <div class="set"><span>Turn timer (30 s)</span>${seg('timer', [true, false], ['On', 'Off'])}</div>
       <div class="set"><span>Opponent speed</span>${seg('speed', [0, 1, 2], ['Calm', 'Normal', 'Fast'])}</div>
       <h3 style="font-size:18px;margin-top:22px">How to play</h3>
       <ul class="rules">
         <li><span class="mini">6♣</span>Play a card that matches the top card's suit or number. First to empty their hand wins the round.</li>
         <li><span class="mini">8</span>8s are wild: play one any time and pick the next suit.</li>
-        <li><span class="mini">+2</span>A 2 makes the next player draw 2, unless they stack a 2 of their own (it adds up).</li>
-        <li><span class="mini">Q</span>A Queen skips the next player.</li>
+        <li><span class="mini">7 7</span>Stack cards of the same number in one go, any suit. The first must match; the last one sets the suit.</li>
+        <li><span class="mini">+2</span>A 2 makes the next player pick up 2, unless they stack a 2 of their own (it adds up).</li>
+        <li><span class="mini">Q</span>A Queen moves play to the player opposite.</li>
         <li><span class="mini">A</span>An Ace reverses the direction of play.</li>
         <li><span class="mini">↓</span>Can't go? Draw one. If it matches you may play it, or pass.</li>
-        <li><span class="mini">Σ</span>Cards left in hand are penalty points. Lowest total after all rounds wins.</li>
+        <li><span class="mini">Σ</span>Cards left in hand count against you: 8 = 50, A and 2 = 20, K, Q, J = 10, others face value. The game ends when someone reaches the target (200); lowest total wins.</li>
       </ul>
       <button class="big-btn" data-act="new">New game</button><button class="ghost" data-act="close">Back to game</button>
-      <p class="lead" style="margin-top:14px">Rounds apply from the next new game.</p>`);
+      <p class="lead" style="margin-top:14px">The end score applies from the next new game.</p>`);
   }
 
   let toastHide = null;
@@ -252,10 +264,14 @@
     if (cardEl) {
       const id = cardEl.dataset.id;
       if (!(st.phase === 'play' && st.turn === 0)) return;
-      if (!E.playable(st, 0).some((c) => c.id === id)) {
+      const c = st.players[0].hand.find((x) => x.id === id);
+      const i = sel.indexOf(id);
+      if (i >= 0) { if (sel.length === 1) choose(); else { sel.splice(i, 1); render(); } return; }
+      if (sel.length && c && c.r === selRank()) { sel.push(id); render(); return; }
+      if (!E.playable(st, 0).some((x) => x.id === id)) {
         cardEl.classList.remove('no'); void cardEl.offsetWidth; cardEl.classList.add('no'); return;
       }
-      if (sel === id) choose(id); else { sel = id; render(); }
+      sel = [id]; render();
       return;
     }
     const b = e.target.closest('[data-act]');
@@ -263,15 +279,15 @@
     switch (b.dataset.act) {
       case 'draw': if (st.turn === 0) act(0, { type: 'draw' }); break;
       case 'pass': act(0, { type: 'pass' }); break;
-      case 'play': if (sel) choose(sel); break;
+      case 'play': if (sel.length) choose(); break;
       case 'hint': {
         const mv = E.aiMove(st, 0);
-        if (mv.type === 'play') { sel = mv.id; render(); toast('Suggested: ' + E.label(st.players[0].hand.find((c) => c.id === mv.id))); }
+        if (mv.type === 'play') { sel = mv.ids.slice(); render(); toast('Suggested: ' + sel.map((id) => E.label(st.players[0].hand.find((c) => c.id === id))).join(' ')); }
         break;
       }
-      case 'suit': closeSheet(); act(0, { type: 'play', id: b.dataset.id, suit: b.dataset.s }); break;
+      case 'suit': closeSheet(); act(0, { type: 'play', ids: b.dataset.ids.split(','), suit: b.dataset.s }); break;
       case 'next': closeSheet(); E.nextRound(st); save(); render(); schedule(); break;
-      case 'new': closeSheet(); st = fresh(); sel = null; save(); render(); schedule(); break;
+      case 'new': closeSheet(); st = fresh(); sel = []; save(); render(); schedule(); break;
       case 'menu': menu(); break;
       case 'opt': {
         let v = b.dataset.v; v = v === 'true' ? true : v === 'false' ? false : +v;
@@ -286,7 +302,7 @@
     if (e.key === 'Escape' && sheetKind && sheetKind !== 'end') closeSheet();
     if (!sheetKind && st.turn === 0 && st.phase === 'play') {
       if (e.key === 'd') act(0, st.drawn ? { type: 'pass' } : { type: 'draw' });
-      if (e.key === 'Enter' && sel) choose(sel);
+      if (e.key === 'Enter' && sel.length) choose();
     }
   });
   let rz = null;

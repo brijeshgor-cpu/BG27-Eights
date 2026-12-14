@@ -3,7 +3,7 @@ const E = require('../engine.js');
 const assert = require('assert');
 let pass = 0;
 function t(name, fn) { fn(); pass++; console.log('ok', name); }
-const mk = (seed) => E.newGame({ names: ['You', 'Fox', 'Owl', 'Panda'], rounds: 5, seed });
+const mk = (seed) => E.newGame({ names: ['You', 'Fox', 'Owl', 'Panda'], target: 200, seed });
 const C = (id) => ({ r: id.slice(0, -1), s: id.slice(-1), id });
 
 t('deal: 7 each, 52 cards accounted for, no 8 to start', () => {
@@ -39,9 +39,26 @@ t('2 = draw two, stacks, then forced draw', () => {
   assert.strictEqual(st.players[2].hand.length, before + 4); assert.strictEqual(st.pending, 0); assert.strictEqual(st.turn, 3);
 });
 
-t('Q skips the next player', () => {
+t('Q moves play to the player opposite', () => {
   const st = mk(4); st.turn = 0; st.discard = [C('6C')]; st.suit = 'C';
   st.players[0].hand = [C('QC'), C('3S')]; E.play(st, 0, 'QC'); assert.strictEqual(st.turn, 2);
+});
+
+t('stack same number, any suit; last card sets the suit', () => {
+  const st = mk(8); st.turn = 0; st.discard = [C('7C')]; st.suit = 'C';
+  st.players[0].hand = [C('7H'), C('7D'), C('3S')];
+  E.play(st, 0, ['7H', '7D']); assert.strictEqual(st.suit, 'D'); assert.strictEqual(st.players[0].hand.length, 1);
+  const st2 = mk(9); st2.turn = 0; st2.discard = [C('7C')]; st2.suit = 'C';
+  st2.players[0].hand = [C('7H'), C('9H'), C('3S')];
+  assert.throws(() => E.play(st2, 0, ['7H', '9H']));
+  st2.players[0].hand = [C('5H'), C('5C'), C('3S')];
+  assert.throws(() => E.play(st2, 0, ['5H', '5C'])); // the first card must match
+  E.play(st2, 0, ['5C', '5H']); assert.strictEqual(st2.suit, 'H');
+});
+
+t('two 2s at once = draw 4', () => {
+  const st = mk(10); st.turn = 0; st.discard = [C('6C')]; st.suit = 'C';
+  st.players[0].hand = [C('2C'), C('2D'), C('3S')]; E.play(st, 0, ['2C', '2D']); assert.strictEqual(st.pending, 4);
 });
 
 t('A reverses direction', () => {
@@ -61,7 +78,8 @@ t('going out scores the others and ends the round', () => {
   st.players[0].hand = [C('9C')]; st.players[1].hand = [C('8S'), C('KD')];
   E.play(st, 0, '9C');
   assert.strictEqual(st.phase, 'roundEnd'); assert.strictEqual(st.winner, 0);
-  assert.strictEqual(st.players[1].roundPts, 60); assert.strictEqual(st.players[0].roundPts, 0);
+  assert.strictEqual(st.players[1].roundPts, 60);
+  st.players[1].hand = [C('QS'), C('AH'), C('2D'), C('5C')]; assert.strictEqual(E.handPts(st.players[1]), 55); assert.strictEqual(st.players[0].roundPts, 0);
 });
 
 t('full games between computer players always finish and keep 52 cards', () => {
@@ -70,29 +88,29 @@ t('full games between computer players always finish and keep 52 cards', () => {
     while (st.phase !== 'gameEnd') {
       if (st.phase === 'roundEnd') { E.nextRound(st); continue; }
       const mv = E.aiMove(st, st.turn);
-      if (mv.type === 'play') E.play(st, st.turn, mv.id, mv.suit);
+      if (mv.type === 'play') E.play(st, st.turn, mv.ids, mv.suit);
       else if (mv.type === 'draw') E.draw(st, st.turn); else E.pass(st, st.turn);
       const total = st.deck.length + st.discard.length + st.players.reduce((a, p) => a + p.hand.length, 0);
       if (st.phase === 'play') assert.strictEqual(total, 52);
       assert(++guard < 20000, 'game did not end');
     }
-    assert.strictEqual(st.round, 5);
+    assert(st.players.some(p => p.score >= 200));
   }
 });
 
 t('smart computer beats a random player', () => {
   let wins = 0, games = 400;
   for (let s = 1; s <= games; s++) {
-    const st = E.newGame({ names: ['Smart', 'Random'], rounds: 1, seed: s * 31 });
-    let r = s;
-    while (st.phase === 'play') {
+    const st = E.newGame({ names: ['Smart', 'Random'], target: 200, seed: s * 31 });
+    let r = s, guard2 = 0;
+    while (st.phase === 'play') { if (guard2++ > 5000) break;
       let mv = E.aiMove(st, st.turn);
       if (st.turn === 1) {
         const o = E.playable(st, 1);
         r = (r * 1103515245 + 12345) & 0x7fffffff;
         if (o.length) { const c = o[r % o.length]; mv = { type: 'play', id: c.id, suit: 'S' }; }
       }
-      if (mv.type === 'play') E.play(st, st.turn, mv.id, mv.suit);
+      if (mv.type === 'play') E.play(st, st.turn, mv.ids || mv.id, mv.suit);
       else if (mv.type === 'draw') E.draw(st, st.turn); else E.pass(st, st.turn);
     }
     if (st.winner === 0) wins++;
