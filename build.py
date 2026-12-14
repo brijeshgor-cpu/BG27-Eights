@@ -16,8 +16,13 @@ D = ';'.join(f'--ld{i+1}:{b}' for i, (a, b) in enumerate(pairs))
 css = (f':root{{{L}}}\n@media (prefers-color-scheme:dark){{:root{{{D}}}}}\n'
        f':root[data-theme=light]{{{L}}}\n:root[data-theme=dark]{{{D}}}\n') + css
 assert 'light-dark' not in css, 'unconverted light-dark()'
-guard = ("window.addEventListener('error',function(e){var o=document.getElementById('oops');"
-         "if(o){o.hidden=false;document.getElementById('oopsMsg').textContent=String(e.message||'')}});")
+guard = ("window.addEventListener('error',function(e){"
+         "var f=String(e.filename||''),m=String(e.message||'');"
+         # Errors from browser extensions or other origins arrive as a bare 'Script error.' with no file:
+         # they aren't the game's, so don't block the page with them.
+         "if(/^Script error/i.test(m)||(!f&&!e.lineno)||(f&&f.split(/[?#]/)[0]!==location.href.split(/[?#]/)[0]))return;"
+         "var o=document.getElementById('oops');"
+         "if(o){o.hidden=false;document.getElementById('oopsMsg').textContent=m+' (line '+e.lineno+')'}});")
 js = guard + '\n' + (src / 'engine.js').read_text() + '\n' + (src / 'app.js').read_text()
 html = (src / 'index.html').read_text()
 html = html.replace('<!-- @css -->', '<style>\n' + css + '</style>')

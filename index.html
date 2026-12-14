@@ -434,7 +434,7 @@ button:disabled{cursor:default}
 <div id="oops" class="oops" hidden><b>Something went wrong loading the game.</b><span id="oopsMsg"></span><button onclick="try{localStorage.removeItem('bg27e:game')}catch(e){};location.reload()">Reload</button></div>
 
 <script>
-window.addEventListener('error',function(e){var o=document.getElementById('oops');if(o){o.hidden=false;document.getElementById('oopsMsg').textContent=String(e.message||'')}});
+window.addEventListener('error',function(e){var f=String(e.filename||''),m=String(e.message||'');if(/^Script error/i.test(m)||(!f&&!e.lineno)||(f&&f.split(/[?#]/)[0]!==location.href.split(/[?#]/)[0]))return;var o=document.getElementById('oops');if(o){o.hidden=false;document.getElementById('oopsMsg').textContent=m+' (line '+e.lineno+')'}});
 /* BG27 Eights: rules engine and computer players. Pure logic, no DOM.
    The state is plain JSON, so it can be saved and resumed. */
 (function (root) {
