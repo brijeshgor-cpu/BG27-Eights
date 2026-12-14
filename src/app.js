@@ -33,12 +33,20 @@
     return sk(a) - sk(b) || rk(a) - rk(b);
   }
 
+  const FX = { // big centre marks for action cards
+    '2': '<b class="fxt">+2</b>',
+    Q: '<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="6"/><path d="M12 36 36 12" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg>',
+    A: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 17h30M30 9l8 8-8 8"/><path d="M40 31H10M18 23l-8 8 8 8"/></svg>'
+  };
   function cardHTML(c, cls, style, num) {
-    const t = TAG[c.r];
-    return `<div class="card k-${c.s} ${c.r === '8' ? 'w8' : ''} ${cls || ''}" data-id="${c.id}" style="${style || ''}">` +
-      `<span class="r">${c.r}</span><span class="s">${SYM[c.s]}</span>${t ? `<span class="tag">${t}</span>` : ''}` +
-      `${c.r === '8' ? '' : `<span class="big">${SYM[c.s]}</span>`}${num ? `<span class="ord">${num}</span>` : ''}</div>`;
+    const t = TAG[c.r], fx = FX[c.r];
+    const rank = c.r === '2' ? '+2' : c.r;
+    return `<div class="card k-${c.s} ${c.r === '8' ? 'w8' : ''} ${fx ? 'act-' + (c.r === '2' ? 'd2' : c.r) : ''} ${cls || ''}" data-id="${c.id}" style="${style || ''}">` +
+      `<span class="r">${rank}</span><span class="s">${SYM[c.s]}</span>${t && !fx ? `<span class="tag">${t}</span>` : ''}` +
+      (fx ? `<span class="fx">${fx}</span>` : '') +
+      `${c.r === '8' || fx ? '' : `<span class="big">${SYM[c.s]}</span>`}${num ? `<span class="ord">${num}</span>` : ''}</div>`;
   }
+
 
   // ---------- drawing ----------
   function render() {
