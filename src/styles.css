@@ -225,3 +225,24 @@ button:disabled{cursor:default}
 .center{gap:14px}
 .oops{position:fixed;left:16px;right:16px;top:30%;z-index:200;background:#fff;color:#16171A;border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:10px;font-size:14px}
 .oops[hidden]{display:none}.oops button{height:48px;border-radius:14px;background:#16171A;color:#fff;font-weight:600}
+
+/* ---- v3: whose turn, motion ---- */
+.ptr{position:absolute;width:min(100%,250px);aspect-ratio:1;left:50%;top:50%;translate:-50% -56%;pointer-events:none;transition:rotate .6s cubic-bezier(.3,.8,.3,1);z-index:0}
+.ptr[hidden]{display:none}
+.ptr i{position:absolute;left:50%;top:-6px;translate:-50% 0;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:20px solid var(--accent);filter:drop-shadow(0 2px 8px rgba(62,123,250,.55))}
+.piles,.chips{z-index:1}
+.seat{transition:opacity .35s,transform .35s}
+#app.t-opp .seat:not(.act),#app.t-me .seat{opacity:.42}
+.seat.act{transform:scale(1.08)}
+.seat small.on{background:var(--accent);color:#fff;padding:2px 8px;border-radius:8px;font-weight:600}
+.turn h2{transition:color .3s}
+#app.t-me .turn h2{color:var(--accent)}
+.hand{transition:box-shadow .3s}
+.hand::before{content:"";position:absolute;inset:-14px -12px -6px;border-radius:24px;background:radial-gradient(120% 90% at 50% 100%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%);opacity:0;transition:opacity .4s;pointer-events:none}
+#app.t-me .hand::before{opacity:1}
+.hand .card{transition:box-shadow .2s,bottom .25s cubic-bezier(.2,.85,.25,1)}
+.hid{visibility:hidden}
+.fly{position:fixed;z-index:90;pointer-events:none}
+.fly .card{position:absolute;inset:0;width:100%;height:100%;will-change:transform;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.fly .card:not(.back){box-shadow:inset 0 0 0 3px rgba(255,255,255,.9),0 14px 30px rgba(0,0,0,.25)}
+.fly,.fly .card{aspect-ratio:auto}

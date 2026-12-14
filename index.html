@@ -247,6 +247,27 @@ button:disabled{cursor:default}
 .center{gap:14px}
 .oops{position:fixed;left:16px;right:16px;top:30%;z-index:200;background:#fff;color:#16171A;border-radius:18px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:10px;font-size:14px}
 .oops[hidden]{display:none}.oops button{height:48px;border-radius:14px;background:#16171A;color:#fff;font-weight:600}
+
+/* ---- v3: whose turn, motion ---- */
+.ptr{position:absolute;width:min(100%,250px);aspect-ratio:1;left:50%;top:50%;translate:-50% -56%;pointer-events:none;transition:rotate .6s cubic-bezier(.3,.8,.3,1);z-index:0}
+.ptr[hidden]{display:none}
+.ptr i{position:absolute;left:50%;top:-6px;translate:-50% 0;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:20px solid var(--accent);filter:drop-shadow(0 2px 8px rgba(62,123,250,.55))}
+.piles,.chips{z-index:1}
+.seat{transition:opacity .35s,transform .35s}
+#app.t-opp .seat:not(.act),#app.t-me .seat{opacity:.42}
+.seat.act{transform:scale(1.08)}
+.seat small.on{background:var(--accent);color:#fff;padding:2px 8px;border-radius:8px;font-weight:600}
+.turn h2{transition:color .3s}
+#app.t-me .turn h2{color:var(--accent)}
+.hand{transition:box-shadow .3s}
+.hand::before{content:"";position:absolute;inset:-14px -12px -6px;border-radius:24px;background:radial-gradient(120% 90% at 50% 100%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%);opacity:0;transition:opacity .4s;pointer-events:none}
+#app.t-me .hand::before{opacity:1}
+.hand .card{transition:box-shadow .2s,bottom .25s cubic-bezier(.2,.85,.25,1)}
+.hid{visibility:hidden}
+.fly{position:fixed;z-index:90;pointer-events:none}
+.fly .card{position:absolute;inset:0;width:100%;height:100%;will-change:transform;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+.fly .card:not(.back){box-shadow:inset 0 0 0 3px rgba(255,255,255,.9),0 14px 30px rgba(0,0,0,.25)}
+.fly,.fly .card{aspect-ratio:auto}
 </style>
 </head>
 <body>
@@ -265,6 +286,7 @@ button:disabled{cursor:default}
         <circle cx="100" cy="100" r="92" />
         <path d="M100 8 l10 -6 v12z" /><path d="M192 100 l6 10 h-12z" /><path d="M100 192 l-10 6 v-12z" /><path d="M8 100 l-6 -10 h12z" />
       </svg>
+      <div id="ptr" class="ptr" aria-hidden="true"><i></i></div>
       <div class="piles">
         <div class="pile"><button id="deck" class="card back" data-act="draw" aria-label="Draw a card"><b>8</b></button><small id="deckN"></small></div>
         <div class="pile"><div id="discard" class="disc"></div><small>&nbsp;</small></div>
@@ -573,13 +595,15 @@ window.addEventListener('error',function(e){var o=document.getElementById('oops'
   let st = store.get('game', null);
   if (!st || st.v !== E.VERSION || !st.players || st.phase === 'gameEnd') st = fresh();
 
-  let sel = [], landFrom = null, newIds = [], aiT = null, tmT = null, tmKey = null, toastT = null, sheetKind = null;
+  let sel = [], hideTop = 0, hideIds = [], busy = false, ptrA = 180, aiT = null, tmT = null, tmKey = null, toastT = null, sheetKind = null;
 
   function fresh() {
     return E.newGame({ names: ['You', 'Fox', 'Owl', 'Panda'], target: opts.target, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0 });
   }
   function save() { store.set('game', st); }
-  function delay() { return [1300, 850, 450][opts.speed] || 850; }
+  function delay() { return [2100, 1400, 800][opts.speed] || 1400; }
+  const RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const EASE = 'cubic-bezier(.2,.85,.25,1)';
   function hashRot(id) { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 13) - 6) + 'deg'; }
   function order(a, b) {
     const rk = (c) => c.r === '8' ? 99 : E.RANKS.indexOf(c.r);
@@ -599,6 +623,16 @@ window.addEventListener('error',function(e){var o=document.getElementById('oops'
     const me = st.players[0], myTurn = st.phase === 'play' && st.turn === 0;
     $('#round').innerHTML = `Round <b>${st.round}</b> · ends at ${st.target}`;
     $('#myScore').textContent = me.score;
+    const app = $('#app');
+    app.classList.toggle('t-me', myTurn);
+    app.classList.toggle('t-opp', st.phase === 'play' && st.turn !== 0);
+    const ptr = $('#ptr');
+    ptr.hidden = st.phase !== 'play';
+    if (st.phase === 'play') { // shortest swing to the player whose turn it is
+      const want = [180, 270, 0, 90][st.turn];
+      let d = ((want - ptrA) % 360 + 540) % 360 - 180;
+      ptrA += d; ptr.style.rotate = ptrA + 'deg';
+    }
 
     const nxt = st.phase === 'play' ? E.nextIdx(st, 1) : -1;
     [1, 2, 3].forEach((i) => {
@@ -606,7 +640,7 @@ window.addEventListener('error',function(e){var o=document.getElementById('oops'
       el.className = `seat ${['', 'left', 'top', 'right'][i]} ${KEYS[i]} ${act ? 'act' : ''}`;
       el.dataset.seat = i;
       const minis = '<div class="minis">' + '<i></i>'.repeat(Math.min(p.hand.length, 7)) + '</div>';
-      const who = `<span class="nm">${p.name}</span><small>${act ? 'thinking…' : (p.last || p.score + ' pts')}</small>`;
+      const who = `<span class="nm">${p.name}</span>${act ? '<small class="on">Playing…</small>' : `<small>${p.last || p.score + ' pts'}</small>`}`;
       el.innerHTML = (i === nxt && !act ? '<span class="nx">NEXT</span>' : '') +
         `<div class="av">${p.name[0]}<span class="n ${p.hand.length <= 2 ? 'low' : ''}">${p.hand.length}</span></div>` +
         (i === 2 ? `<div class="who">${who}</div>${minis}` : who + minis);
@@ -621,15 +655,13 @@ window.addEventListener('error',function(e){var o=document.getElementById('oops'
     $('#deckN').textContent = st.deck.length + ' left';
 
     const d = st.discard, n = d.length;
-    let html = n > 1 ? cardHTML(d[n - 2], 'under', `--rot:${hashRot(d[n - 2].id)}`) : '';
+    let html = n > 1 ? cardHTML(d[n - 2], hideTop > 1 ? 'under hid' : 'under', `--rot:${hashRot(d[n - 2].id)}`) : '';
     const t = d[n - 1];
     let st2 = `--rot:${hashRot(t.id)}`;
-    if (landFrom !== null) st2 += `;--fx:${SEAT[landFrom][0]};--fy:${SEAT[landFrom][1]}`;
-    let topH = cardHTML(t, landFrom !== null ? 'land' : '', st2);
+    let topH = cardHTML(t, hideTop ? 'top hid' : 'top', st2);
     if (t.r === '8') topH = topH.slice(0, -6) + `<span class="pick" style="--pc:var(--f${st.suit})">${SYM[st.suit]}</span></div>`;
     html += topH;
     $('#discard').innerHTML = html;
-    landFrom = null;
 
     const chips = [`<span class="chip suit k-${st.suit}"><span class="d"></span>${NAME[st.suit]}</span>`,
       `<span class="chip">${st.dir === 1 ? '↻ Clockwise' : '↺ Anticlockwise'}</span>`];
@@ -664,10 +696,9 @@ window.addEventListener('error',function(e){var o=document.getElementById('oops'
     box.innerHTML = hand.map((c, i) => {
       const can = ok.has(c.id) || (rank && c.r === rank);
       const si = sel.indexOf(c.id);
-      const cls = [myTurn ? (can ? 'ok' : 'dim') : '', si >= 0 ? 'sel' : '', newIds.includes(c.id) ? 'new' : ''].join(' ');
+      const cls = [myTurn ? (can ? 'ok' : 'dim') : '', si >= 0 ? 'sel' : '', hideIds.includes(c.id) ? 'hid' : ''].join(' ');
       return cardHTML(c, cls, `left:${left0 + i * step}px;z-index:${i + 1}`, sel.length > 1 && si >= 0 ? si + 1 : 0);
     }).join('');
-    newIds = [];
 
     // buttons
     const selC = sel.map((id) => me.hand.find((c) => c.id === id)).filter(Boolean);
@@ -681,20 +712,106 @@ window.addEventListener('error',function(e){var o=document.getElementById('oops'
   }
 
   // ---------- turn flow ----------
-  function act(pi, mv) {
+  async function act(pi, mv) {
+    if (busy) return;
+    // where the cards start, measured before the table changes
+    const from = mv.type === 'play' ? srcRects(pi, mv.ids || [mv.id]) : null;
     let ev;
     try {
-      if (mv.type === 'play') { ev = E.play(st, pi, mv.ids || mv.id, mv.suit); landFrom = pi; }
-      else if (mv.type === 'draw') { ev = E.draw(st, pi); if (pi === 0 && ev.cards) newIds = ev.cards.map((c) => c.id); }
+      if (mv.type === 'play') ev = E.play(st, pi, mv.ids || mv.id, mv.suit);
+      else if (mv.type === 'draw') ev = E.draw(st, pi);
       else ev = E.pass(st, pi);
     } catch (e) { toast(e.message); return; }
     sel = [];
     save();
+    busy = true;
+    const prev = handRects();
+    if (!RM && ev.kind === 'play') hideTop = Math.min(ev.cards.length, 2);
+    if (!RM && pi === 0 && ev.cards && ev.kind !== 'play') hideIds = ev.cards.map((c) => c.id);
     render();
+    flipHand(prev);
+    try {
+      if (!RM && ev.kind === 'play') await flyPlay(from, ev);
+      else if (!RM && ev.cards && ev.cards.length) await flyDraw(pi, ev.cards);
+    } catch (e) { /* animation is decoration only */ }
+    hideTop = 0; hideIds = [];
+    document.querySelectorAll('.hid').forEach((el) => el.classList.remove('hid'));
+    busy = false;
     if (pi !== 0 && ev && (ev.kind === 'draw' || ev.kind === 'forced')) bump(pi);
+    render();
     announce(ev);
     schedule();
   }
+
+  // ---------- motion ----------
+  function rectOf(el) { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }
+  function srcRects(pi, ids) {
+    if (pi === 0) return ids.map((id) => { const el = document.querySelector(`#hand .card[data-id="${id}"]`); return el ? rectOf(el) : null; });
+    const av = document.querySelector(`#seat${pi} .av`);
+    return ids.map(() => av ? rectOf(av) : null);
+  }
+  function handRects() {
+    const m = {};
+    document.querySelectorAll('#hand .card').forEach((el) => { m[el.dataset.id] = el.getBoundingClientRect(); });
+    return m;
+  }
+  function flipHand(prev) { // slide cards from where they were to where they are now
+    if (RM) return;
+    document.querySelectorAll('#hand .card').forEach((el) => {
+      const p = prev[el.dataset.id];
+      if (!p) return;
+      const r = el.getBoundingClientRect(), dx = p.left - r.left, dy = p.top - r.top;
+      if (Math.abs(dx) + Math.abs(dy) < 1) return;
+      el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 300, easing: EASE });
+    });
+  }
+  function ghost(html, to, extra) {
+    const w = document.createElement('div');
+    w.className = 'fly';
+    w.style.cssText = `left:${to.x}px;top:${to.y}px;width:${to.w}px;height:${to.h}px;--cw:${to.w}px`;
+    w.innerHTML = html;
+    if (extra) w.firstElementChild.classList.add(...extra);
+    document.body.appendChild(w);
+    return w;
+  }
+  function fly(el, from, to, o) {
+    const dx = (from.x + from.w / 2) - (to.x + to.w / 2), dy = (from.y + from.h / 2) - (to.y + to.h / 2);
+    const s0 = o.s0 != null ? o.s0 : from.w / to.w, s1 = o.s1 != null ? o.s1 : 1;
+    const a = el.animate([
+      { transform: `translate(${dx}px,${dy}px) scale(${s0}) rotate(${o.r0 || 0}deg)`, opacity: o.o0 != null ? o.o0 : 1 },
+      { transform: `translate(0,0) scale(${s1}) rotate(${o.r1 || 0}deg)`, opacity: o.o1 != null ? o.o1 : 1 }
+    ], { duration: o.ms || 560, delay: o.delay || 0, easing: EASE, fill: 'both' });
+    return a.finished.then(() => el.remove());
+  }
+  function flyPlay(from, ev) {
+    const top = document.querySelector('#discard .top');
+    if (!top) return Promise.resolve();
+    const to = rectOf(top), rot = parseFloat(top.style.getPropertyValue('--rot')) || 0;
+    const opp = ev.pi !== 0;
+    return Promise.all(ev.cards.map((c, k) => {
+      const f = from && from[k];
+      if (!f) return null;
+      let h = cardHTML(c, '', '');
+      if (c.r === '8') h = h.slice(0, -6) + `<span class="pick" style="--pc:var(--f${ev.suit})">${SYM[ev.suit]}</span></div>`;
+      const g = ghost(h, to);
+      return fly(g, f, to, { s0: opp ? 0.45 : f.w / to.w, r0: opp ? -25 : -6, r1: rot, o0: opp ? 0.3 : 1, delay: k * 140, ms: opp ? 620 : 520 });
+    }));
+  }
+  function flyDraw(pi, cards) {
+    const deck = document.getElementById('deck');
+    if (!deck) return Promise.resolve();
+    const from = rectOf(deck);
+    return Promise.all(cards.map((c, k) => {
+      let to;
+      if (pi === 0) { const el = document.querySelector(`#hand .card[data-id="${c.id}"]`); if (!el) return null; to = rectOf(el); }
+      else { const av = document.querySelector(`#seat${pi} .av`); if (!av) return null; const r = rectOf(av); to = { x: r.x + r.w / 2 - from.w / 2, y: r.y + r.h / 2 - from.h / 2, w: from.w, h: from.h }; }
+      const g = ghost('<div class="card back"><b>8</b></div>', to);
+      return fly(g, from, to, pi === 0
+        ? { s0: from.w / to.w, r0: 8, r1: 0, delay: k * 130, ms: 520 }
+        : { s0: 1, s1: 0.35, r0: 0, r1: -12, o1: 0.2, delay: k * 130, ms: 560 });
+    }));
+  }
+
   function announce(ev) {
     if (!ev) return;
     const who = (i) => i === 0 ? 'You' : st.players[i].name;
@@ -713,8 +830,9 @@ window.addEventListener('error',function(e){var o=document.getElementById('oops'
     clearTimeout(aiT);
     if (st.phase !== 'play') { setTimeout(showEnd, 700); return; }
     if (st.turn !== 0) aiT = setTimeout(() => {
+      if (busy) return schedule();
       if (st.phase === 'play' && st.turn !== 0) act(st.turn, E.aiMove(st, st.turn));
-    }, st.drawn ? delay() * 0.6 : delay());
+    }, st.drawn ? delay() * 0.5 : delay());
   }
   function timer() {
     const on = opts.timer && st.phase === 'play' && st.turn === 0;
@@ -741,6 +859,7 @@ window.addEventListener('error',function(e){var o=document.getElementById('oops'
     const c = sel.length && st.players[0].hand.find((x) => x.id === sel[0]);
     return c ? c.r : null;
   }
+  function renderFlip() { const p = handRects(); render(); flipHand(p); }
   function choose() {
     const ids = sel.filter((id) => st.players[0].hand.some((x) => x.id === id));
     if (!ids.length) return;
@@ -829,26 +948,27 @@ window.addEventListener('error',function(e){var o=document.getElementById('oops'
     const cardEl = e.target.closest('#hand .card');
     if (cardEl) {
       const id = cardEl.dataset.id;
-      if (!(st.phase === 'play' && st.turn === 0)) return;
+      if (busy || !(st.phase === 'play' && st.turn === 0)) return;
       const c = st.players[0].hand.find((x) => x.id === id);
       const i = sel.indexOf(id);
-      if (i >= 0) { if (sel.length === 1) choose(); else { sel.splice(i, 1); render(); } return; }
-      if (sel.length && c && c.r === selRank()) { sel.push(id); render(); return; }
+      if (i >= 0) { if (sel.length === 1) choose(); else { sel.splice(i, 1); renderFlip(); } return; }
+      if (sel.length && c && c.r === selRank()) { sel.push(id); renderFlip(); return; }
       if (!E.playable(st, 0).some((x) => x.id === id)) {
         cardEl.classList.remove('no'); void cardEl.offsetWidth; cardEl.classList.add('no'); return;
       }
-      sel = [id]; render();
+      sel = [id]; renderFlip();
       return;
     }
     const b = e.target.closest('[data-act]');
     if (!b || b.disabled) return;
+    if (busy && ['draw', 'pass', 'play', 'hint', 'suit'].includes(b.dataset.act)) return;
     switch (b.dataset.act) {
       case 'draw': if (st.turn === 0) act(0, { type: 'draw' }); break;
       case 'pass': act(0, { type: 'pass' }); break;
       case 'play': if (sel.length) choose(); break;
       case 'hint': {
         const mv = E.aiMove(st, 0);
-        if (mv.type === 'play') { sel = mv.ids.slice(); render(); toast('Suggested: ' + sel.map((id) => E.label(st.players[0].hand.find((c) => c.id === id))).join(' ')); }
+        if (mv.type === 'play') { sel = mv.ids.slice(); renderFlip(); toast('Suggested: ' + sel.map((id) => E.label(st.players[0].hand.find((c) => c.id === id))).join(' ')); }
         break;
       }
       case 'suit': closeSheet(); act(0, { type: 'play', ids: b.dataset.ids.split(','), suit: b.dataset.s }); break;
