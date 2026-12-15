@@ -1230,9 +1230,9 @@ window.addEventListener('error',function(e){var f=String(e.filename||''),m=Strin
     } else {
       const champ = rows[0], me1 = champ.i === 0;
       const lead = st.mode === 'single' ? `${who} emptied their hand first. ${PTS}`
-        : st.mode === 'knockout' ? (st.koYou != null ? `You were knocked out and finished ${place(st.koYou)}. ${champ.name} was the last one standing.` : `Last one standing after ${st.round} rounds.`)
+        : st.mode === 'knockout' ? (st.koYou != null ? `You were knocked out and finished ${place(st.koYou)}. ${champ.name} was the last one standing.` : `Last one standing after ${st.round} round${st.round === 1 ? '' : 's'}.`)
         : st.mode === 'rounds' ? `After ${st.rounds} rounds, lowest total wins.`
-        : `${rows[rows.length - 1].name} reached ${st.target} after ${st.round} rounds. Lowest total wins.`;
+        : `${rows[rows.length - 1].name} reached ${st.target} after ${st.round} round${st.round === 1 ? '' : 's'}. Points are penalties for cards left in hand, so the lowest total wins.`;
       openSheet('end', `<div class="badge" style="--mc:${M.col}">${M.name}</div>
         <div class="trophy ${me1 ? 'won' : ''}">${me1 ? ICON.trophy : `<b>${place(myPlace)}</b>`}</div>
         <h3 class="center">${me1 ? 'You win!' : champ.name + ' wins'}</h3><p class="lead center">${lead}</p>
