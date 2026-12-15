@@ -817,7 +817,7 @@ window.addEventListener('error',function(e){var f=String(e.filename||''),m=Strin
   };
   const MODES = {
     classic: { name: 'Classic', icon: 'eight', col: '#2F74E8', dur: '5–10 min', who: '4 players', desc: 'Match ranks or suits, use wild eights and be the first to empty your hand.', cfg: { n: 4, mode: 'single' } },
-    duel: { name: 'Duel', icon: 'duel', col: '#E0394A', dur: '3–5 min', who: '1 v 1', desc: 'Head-to-head against one opponent. Play rounds until someone reaches 60 points; lowest score wins. A Queen or a single Ace means you go again.', cfg: { n: 2, mode: 'target', target: 60 } },
+    duel: { name: 'Duel', icon: 'duel', col: '#E0394A', dur: '5–10 min', who: '1 v 1', desc: 'Head-to-head against one opponent. Play rounds until someone reaches 100 points; lowest score wins. A Queen or a single Ace means you go again.', cfg: { n: 2, mode: 'target', target: 100 } },
     quick: { name: 'Quick Eights', icon: 'bolt', col: '#25A05E', dur: '5–10 min', who: '4 players', desc: 'Four cards each. Quick rounds until someone reaches 200 points; lowest score wins.', cfg: { n: 4, mode: 'target', target: 200, hand: 4 } },
     champ: { name: 'Championship', icon: 'trophy', col: '#7A4CD9', dur: '15–20 min', who: '4 players', desc: 'Several rounds of penalty points. The game ends when someone reaches the target; lowest score wins.', cfg: { n: 4, mode: 'target' } },
     ko: { name: 'Knockout', icon: 'ko', col: '#E2862A', dur: '10–15 min', who: '4 players', desc: 'After each round, the player holding the most points is knocked out. Last one standing wins.', cfg: { n: 4, mode: 'knockout' } },
@@ -1310,7 +1310,7 @@ window.addEventListener('error',function(e){var f=String(e.filename||''),m=Strin
       <h3 class="sub">Who wins</h3>
       <ul class="rules">
         <li><span class="mini">1</span><span><b>Classic:</b> one round. First to empty their hand wins; the rest are ranked by points left.</span></li>
-        <li><span class="mini">60</span><span><b>Duel:</b> points carry over round to round. When either player reaches 60, the game stops and the lowest total wins.</span></li>
+        <li><span class="mini">100</span><span><b>Duel:</b> points carry over round to round. When either player reaches 100, the game stops and the lowest total wins.</span></li>
         <li><span class="mini">200</span><span><b>Quick Eights:</b> points carry over round to round. When anyone reaches 200, the game stops and the lowest total wins.</span></li>
         <li><span class="mini">Σ</span><span><b>Championship:</b> points carry over round to round. When anyone reaches ${opts.target}, the lowest total wins.</span></li>
         <li><span class="mini">✕</span><span><b>Knockout:</b> after each round the player left with the most points is out (the round winner is always safe). Last one standing wins.</span></li>
