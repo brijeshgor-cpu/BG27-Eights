@@ -192,4 +192,32 @@ t('knockout: if you are out, the rest plays out automatically', () => {
   E.finishAuto(st); assert.strictEqual(st.phase, 'gameEnd'); assert.strictEqual(st.koOrder.length, 3);
 });
 
+t('real games: deals are random, never repeated, and not tied to a seed', () => {
+  const deals = new Set();
+  for (let i = 0; i < 200; i++) {
+    const st = E.newGame({ names: ['You', 'Fox', 'Owl', 'Panda'] });
+    assert(!st.seeded);
+    deals.add(st.players.map(p => p.hand.map(c => c.id).join(',')).join('|') + '/' + E.top(st).id);
+  }
+  assert.strictEqual(deals.size, 200);
+  // every card turns up in your starting hand across many deals (no card is favoured or excluded)
+  const seen = new Set();
+  for (let i = 0; i < 400; i++) E.newGame({ names: ['You', 'Fox'] }).players[0].hand.forEach(c => seen.add(c.id));
+  assert.strictEqual(seen.size, 52);
+});
+
+t('AI never looks at other players\' cards: only their counts', () => {
+  for (let s = 1; s < 200; s++) {
+    const st = E.newGame({ names: ['You', 'Fox', 'Owl', 'Panda'], seed: s });
+    const pi = st.turn;
+    const before = JSON.stringify(E.aiMove(st, pi));
+    // swap every other player's hidden cards for random cards from the deck, keeping the counts
+    const pool = st.players.filter((p, i) => i !== pi).flatMap(p => p.hand).concat(st.deck);
+    for (let k = pool.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; }
+    st.players.forEach((p, i) => { if (i !== pi) p.hand = pool.splice(0, p.hand.length); });
+    st.deck = pool;
+    assert.strictEqual(JSON.stringify(E.aiMove(st, pi)), before);
+  }
+});
+
 console.log(pass + ' tests passed');

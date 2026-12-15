@@ -54,7 +54,7 @@
   function fresh(key) {
     const c = MODES[key].cfg;
     const g = E.newGame({ names: ['You'].concat(BOTS[c.n]), mode: c.mode, hand: c.hand, decks: c.decks, rounds: c.rounds,
-      target: c.target || opts.target, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) | 0 });
+      target: c.target || opts.target }); // no seed: every shuffle uses the secure random source
     g.key = key;
     return g;
   }

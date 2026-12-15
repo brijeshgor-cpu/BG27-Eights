@@ -1,6 +1,6 @@
 // BG27 Eights offline support. Network first (so you always get the latest game when online),
 // falling back to the saved copy with no signal. The build stamps VERSION.
-const VERSION = '3ff4921d06';
+const VERSION = '60f412f872';
 const CACHE = 'bg27e-' + VERSION;
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'];
 

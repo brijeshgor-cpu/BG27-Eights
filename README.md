@@ -54,3 +54,7 @@ The game in progress, settings and win record are saved in the browser (`localSt
 ## Offline and card backs
 - `sw.js` (built from `src/sw.js`, version-stamped) makes the game work offline after one visit: network first, saved copy with no signal.
 - Settings → Card back: Midnight, Prism, Royal, Classic, Emerald, Sunset, Paper (`opts.back`, set on `<html data-back>`).
+
+## Fair play
+- Every shuffle and deal uses the device's secure random source (`crypto.getRandomValues`), so deals can't be predicted or replayed. Only the tests use a seeded generator.
+- The AI decides from its own hand, the table and how many cards each player holds; it never sees anyone else's cards (tested).

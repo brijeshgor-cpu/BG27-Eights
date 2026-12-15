@@ -17,8 +17,16 @@
   }
   function label(c) { return c.r + SYM[c.s]; }
 
-  // Seeded generator kept inside the state (mulberry32), so a saved game replays the same.
+  // Randomness. The game uses the device's secure random source (crypto.getRandomValues) for every
+  // shuffle and deal, so no deal can be predicted or replayed. A game created with seeded: true uses a
+  // seeded generator (mulberry32) instead: only the tests do that, so their results repeat.
+  function cryptoRand() {
+    var c = typeof globalThis !== 'undefined' && globalThis.crypto;
+    if (c && c.getRandomValues) { var u = new Uint32Array(1); c.getRandomValues(u); return u[0] / 4294967296; }
+    return Math.random();
+  }
   function rand(st) {
+    if (!st.seeded) return cryptoRand();
     st.seed = (st.seed + 0x6D2B79F5) | 0;
     var t = Math.imul(st.seed ^ (st.seed >>> 15), 1 | st.seed);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
@@ -40,7 +48,7 @@
 
   function newGame(o) {
     var st = {
-      v: VERSION, seed: o.seed | 0, round: 0,
+      v: VERSION, seed: o.seed | 0, seeded: o.seed != null && o.seeded !== false, round: 0,
       mode: o.mode || 'target',          // single | target | rounds | knockout
       target: o.target || 200, rounds: o.rounds || 3, handSize: o.hand || RULES.hand, decks: o.decks || 1,
       koOrder: [], ko: null,
