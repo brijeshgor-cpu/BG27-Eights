@@ -172,6 +172,13 @@
     } else { T = `${st.players[st.turn].name}'s turn`; S = st.pending ? `Must stack a 2 or draw ${st.pending}` : (nxt === 0 ? 'You\'re next' : `Then ${st.players[nxt].name}`); }
     $('#turnT').textContent = T;
     $('#turnS').textContent = S;
+    { // your hand's penalty points: what you'd score if the round ended now
+      const hp = $('#hpts'), pts = me.hand.reduce((n, c) => n + E.value(c), 0);
+      hp.hidden = st.phase !== 'play' || !me.hand.length;
+      hp.className = 'hpts ' + (pts <= 20 ? 'lo' : pts <= 50 ? 'mid' : 'hi');
+      hp.innerHTML = `Your hand <b>${pts}</b> pts`;
+      hp.title = 'Points you would score if the round ended now (lower is better)';
+    }
 
     // hand
     const hand = me.hand.slice().sort(order);

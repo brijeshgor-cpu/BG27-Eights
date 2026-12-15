@@ -439,6 +439,13 @@ button:disabled{cursor:default}
 .bkopt small{font-size:12px;font-weight:600;color:var(--sub)}
 .bkopt.on{background:var(--tile);box-shadow:inset 0 0 0 2px var(--accent)}
 .bkopt.on small{color:var(--text,inherit)}
+
+/* v9: your hand's points (lower is better) */
+.hpts{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub);background:var(--tile);transition:background .3s,color .3s}
+.hpts b{font-size:15px;font-weight:800;color:var(--hc)}
+.hpts.lo{--hc:#25A05E}.hpts.mid{--hc:#D98A1C}.hpts.hi{--hc:#E0394A}
+.hpts.hi{background:color-mix(in srgb,#E0394A 12%,var(--tile))}
+.hpts[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -472,6 +479,7 @@ button:disabled{cursor:default}
     <h2 id="turnT"></h2>
     <p id="turnS"></p>
     <div id="tm" class="timer" hidden><i></i></div>
+    <div id="hpts" class="hpts" hidden></div>
   </section>
 
   <section id="hand" class="hand" aria-label="Your hand"></section>
@@ -965,6 +973,13 @@ window.addEventListener('error',function(e){var f=String(e.filename||''),m=Strin
     } else { T = `${st.players[st.turn].name}'s turn`; S = st.pending ? `Must stack a 2 or draw ${st.pending}` : (nxt === 0 ? 'You\'re next' : `Then ${st.players[nxt].name}`); }
     $('#turnT').textContent = T;
     $('#turnS').textContent = S;
+    { // your hand's penalty points: what you'd score if the round ended now
+      const hp = $('#hpts'), pts = me.hand.reduce((n, c) => n + E.value(c), 0);
+      hp.hidden = st.phase !== 'play' || !me.hand.length;
+      hp.className = 'hpts ' + (pts <= 20 ? 'lo' : pts <= 50 ? 'mid' : 'hi');
+      hp.innerHTML = `Your hand <b>${pts}</b> pts`;
+      hp.title = 'Points you would score if the round ended now (lower is better)';
+    }
 
     // hand
     const hand = me.hand.slice().sort(order);

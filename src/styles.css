@@ -416,3 +416,10 @@ button:disabled{cursor:default}
 .bkopt small{font-size:12px;font-weight:600;color:var(--sub)}
 .bkopt.on{background:var(--tile);box-shadow:inset 0 0 0 2px var(--accent)}
 .bkopt.on small{color:var(--text,inherit)}
+
+/* v9: your hand's points (lower is better) */
+.hpts{display:inline-flex;align-items:center;gap:5px;margin-top:8px;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--sub);background:var(--tile);transition:background .3s,color .3s}
+.hpts b{font-size:15px;font-weight:800;color:var(--hc)}
+.hpts.lo{--hc:#25A05E}.hpts.mid{--hc:#D98A1C}.hpts.hi{--hc:#E0394A}
+.hpts.hi{background:color-mix(in srgb,#E0394A 12%,var(--tile))}
+.hpts[hidden]{display:none}
